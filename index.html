@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>四維學程探險隊</title>
+<style>
+:root{--ink:#1f2547;--cream:#fff6df;--gold:#ffc83d;--blue:#3f7de0;--green:#2fae83;--red:#e8604c}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#2b3466;color:var(--ink);font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;font-weight:700;line-height:1.6;-webkit-tap-highlight-color:transparent}
+#app{max-width:480px;margin:0 auto;min-height:100vh;min-height:100dvh;background:#86d46c;display:flex;flex-direction:column}
+canvas{image-rendering:pixelated;display:block}
+#map{width:100%;height:auto;cursor:pointer;touch-action:manipulation}
+header{display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:var(--ink);color:#fff;font-size:14px}
+#badges{display:flex;gap:4px}
+#badges i{width:18px;height:18px;background:#4a5285;border:2px solid #fff}
+.box{background:var(--cream);border:4px solid var(--ink);box-shadow:0 5px 0 var(--ink)}
+button{font:inherit;color:var(--ink);background:#fff;border:3px solid var(--ink);box-shadow:0 4px 0 var(--ink);padding:10px 12px;cursor:pointer}
+button:active{transform:translateY(3px);box-shadow:0 1px 0 var(--ink)}
+button:disabled{opacity:.45;cursor:default}
+button:focus-visible,#map:focus-visible{outline:4px solid var(--red);outline-offset:2px}
+.primary{background:var(--gold)}
+footer{padding:12px;display:flex;flex-direction:column;gap:10px;margin-top:auto;background:#6cc25a;border-top:4px solid var(--ink)}
+
+#rooms{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+#rooms button{font-size:13px;padding:8px 2px}
+#rooms button.done{background:#c9f2dd}
+#veil{position:fixed;inset:0;background:rgba(20,24,56,.75);display:none;align-items:center;justify-content:center;padding:12px;z-index:5}
+#veil.on{display:flex}
+#panel{width:100%;max-width:448px;max-height:100%;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:12px}
+h1{font-size:28px;text-align:center;letter-spacing:2px}
+h2{font-size:20px}
+h3{font-size:15px;color:var(--blue)}
+p,li{font-size:15px}
+ul{padding-left:20px}
+.small{font-size:12px;opacity:.75}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>button{flex:1}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pick{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.pick button{padding:6px 2px;font-size:13px}
+.pick canvas{width:48px;height:60px;margin:0 auto}
+.pick button[aria-pressed=true]{background:var(--gold)}
+.say{display:flex;gap:10px;align-items:center;border:3px solid var(--ink);background:#fff;padding:10px}
+.say canvas{width:48px;height:60px;flex:none}
+.msg{min-height:26px;text-align:center}
+.cells{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.cell{aspect-ratio:1;border:3px solid var(--ink);background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px}
+#card{width:100%;height:auto;border:4px solid var(--ink)}
+</style>
+</head>
+<body>
+<div id="app">
+  <header><span>四維學程探險隊</span><div id="badges" aria-label="已收集徽章"></div></header>
+  <canvas id="map" width="192" height="240" tabindex="0" aria-label="校園地圖，點建築物前往"></canvas>
+  <footer>
+    <div id="rooms"></div>
+    <button id="finish" class="primary" disabled>先拜訪一間教室</button>
+  </footer>
+</div>
+<div id="veil"><div id="panel" class="box" role="dialog" aria-modal="true"></div></div>
+
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const panel=$('#panel'), veil=$('#veil');
+const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1]);
+
+/* 學程資料：整理自《114年四維高中簡介》P11–P18。招生前請教務處核對當年度內容。 */
+const PROGRAMS=[
+ {id:'ee',name:'電子技術',color:'#f2a33a',x:14,y:46,
+  hello:'歡迎來到焊接桌！看好燈號順序，幫我把電路點亮。',
+  courses:'通訊電子、視聽電子、數位電子、工業電子、電器修護',
+  gear:'視聽電子、工業電子、儀表電子等技能檢定場',
+  skill:'視聽電子、工業電子、電腦硬體裝修等技術士檢定',
+  next:'科技大學電子、光電、資訊、電腦通訊相關科系', game:'memory'},
+ {id:'it',name:'資訊技術',color:'#4f8ef0',x:110,y:46,
+  hello:'我的機器人迷路了！排好指令，帶它走到充電站。',
+  courses:'程式設計、網頁製作、機電整合、自動控制、機器人',
+  gear:'硬體裝修與網路架設檢定場、機器人創客教室',
+  skill:'電腦硬體裝修、網路架設、視聽電子等證照',
+  next:'台灣科大、台北科大、高雄科大等科技大學', game:'robot'},
+ {id:'dp',name:'資料處理',color:'#8c6ae0',x:14,y:108,
+  hello:'社團採買要記帳，幫我挑出剛好符合金額的收據。',
+  courses:'程式設計、資料庫、會計資訊、商業簡報、電腦繪圖、微電影',
+  gear:'多媒體網路專業教室、虛擬數位攝影棚、技能檢定場',
+  skill:'電腦軟體應用乙丙級、會計資訊丙級',
+  next:'台灣科大、台北科大、高雄科大、台北商業大學等', game:'ledger'},
+ {id:'ec',name:'電子商務',color:'#e8604c',x:110,y:108,
+  hello:'實習商店開門囉！客人要什麼，幫他找出最適合的商品。',
+  courses:'電子商務實務、網路商店經營、網路行銷、影音剪輯、遊程設計、個性化商品製作',
+  gear:'網路商店教室、個性化商品設計教室、遊程設計認證場',
+  skill:'門市服務 POS 實作、個性化商品實習商店',
+  next:'商管、行銷、設計相關科系', game:'shop'},
+ {id:'jp',name:'應用日語',color:'#ef7fae',x:14,y:170,
+  hello:'こんにちは！幫這些日語招呼語找到中文意思吧。',
+  courses:'日本文化、日本旅遊、觀光日語、日語導覽、配音實務',
+  gear:'多媒體語言教室、互動語言學習軟體',
+  skill:'日語能力檢定、日本名城大學附屬高校交流',
+  next:'文藻外語大學、高雄餐旅大學、科技大學相關科系', game:'japan'},
+ {id:'fb',name:'觀光餐飲',color:'#2fae83',x:110,y:170,
+  hello:'今天的招牌飲料交給你，照步驟做就對了。',
+  courses:'中餐烹飪、中式麵食、烘焙、飲料調製、餐飲服務',
+  gear:'飲調、中餐、烘焙、餐服、客房實習教室',
+  skill:'餐飲服務、中餐、麵食、烘焙、飲料調製等技術士證照',
+  next:'高雄餐旅大學、高雄科大、東華大學、屏東科大等', game:'drink'}
+];
+
+const HEROES=[
+ {name:'心兒',hair:'#5a3626',style:'bob',shirt:'#e0574a'},
+ {name:'小四',hair:'#2a2430',style:'crew',shirt:'#3f6fd0'},
+ {name:'思思',hair:'#6d452c',style:'bob',shirt:'#e0574a',glasses:true,pin:true},
+ {name:'捲毛',hair:'#3a2a22',style:'curly',shirt:'#3f6fd0'}
+];
+
+const state={hero:0,done:{},x:96,y:226,path:[],target:null,step:0};
+
+/* ───── 像素繪圖 ───── */
+const rect=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)};
+function sprite(g,x,y,h,frame){
+  const k='#1f2547',skin='#ffd5b0',R=(a,b,w,d,c)=>rect(g,x+a,y+b,w,d,c);
+  R(3,0,10,1,k);R(2,1,12,9,k);R(3,1,10,4,h.hair);R(3,4,10,6,skin);
+  if(h.style==='bob'){R(2,3,2,8,h.hair);R(12,3,2,8,h.hair);R(4,4,6,1,h.hair)}
+  if(h.style==='crew'){R(3,1,10,3,h.hair)}
+  if(h.style==='curly'){[[2,0],[5,-1],[8,0],[11,-1],[13,1],[1,3],[13,4]].forEach(p=>R(p[0],p[1],2,3,h.hair))}
+  R(5,6,1,2,k);R(10,6,1,2,k);R(7,8,2,1,'#c9685a');
+  if(h.glasses){R(4,5,3,1,k);R(9,5,3,1,k);R(4,8,3,1,k);R(9,8,3,1,k);R(7,6,2,1,k)}
+  if(h.pin)R(10,2,3,2,'#ff8fc0');
+  R(3,10,10,6,k);R(4,10,8,5,'#fff');R(4,11,2,4,h.shirt);R(10,11,2,4,h.shirt);R(6,12,4,3,h.shirt);
+  R(2,11,1,3,skin);R(13,11,1,3,skin);
+  R(4,16,3,frame?3:4,k);R(9,16,3,frame?4:3,k);
+}
+function building(g,p,done){
+  const {x,y}=p,k='#1f2547';
+  rect(g,x+2,y+40,68,4,'rgba(0,0,0,.18)');
+  rect(g,x,y+12,68,30,k);rect(g,x+2,y+14,64,26,'#fff1d0');
+  for(let i=0;i<7;i++)rect(g,x+8-i,y+i*2,52+i*2,2,p.color);
+  rect(g,x+1,y+13,66,2,k);rect(g,x+8,y-1,52,1,k);
+  [6,18,44,56].forEach(a=>{rect(g,x+a,y+20,8,9,k);rect(g,x+a+1,y+21,6,7,'#9fdcff');rect(g,x+a+2,y+22,2,2,'#fff')});
+  rect(g,x+28,y+23,12,19,k);rect(g,x+30,y+25,8,17,'#b9784a');rect(g,x+36,y+33,1,2,'#ffd93d');
+  if(done){rect(g,x+57,y-4,11,11,k);rect(g,x+58,y-3,9,9,'#ffd93d');[[60,1],[61,2],[62,3],[63,2],[64,1],[65,0]].forEach(q=>rect(g,x+q[0],y+q[1],1,2,k))}
+}
+function tree(g,x,y){rect(g,x+4,y+10,3,6,'#8a5a36');rect(g,x+1,y+2,9,9,'#2f8f4e');rect(g,x+3,y,5,13,'#2f8f4e');rect(g,x+3,y+3,3,3,'#5fc46f')}
+const map=$('#map'),mg=map.getContext('2d');
+function draw(){
+  const g=mg;
+  rect(g,0,0,192,40,'#8fd3ff');
+  [[14,8],[80,16],[146,6]].forEach(([x,y])=>{rect(g,x,y+4,28,6,'#fff');rect(g,x+6,y,14,6,'#fff')});
+  for(let x=0;x<192;x+=8){const h=10+((x*7)%13);rect(g,x,40-h,8,h,'#6aa6a0')}
+  rect(g,0,40,192,200,'#86d46c');
+  for(let i=0;i<130;i++)rect(g,(i*47)%190,42+(i*29)%196,2,1,'#6cc25a');
+  rect(g,88,40,16,200,'#e9c58e');
+  PROGRAMS.forEach(p=>{const door=p.x+34;rect(g,Math.min(door,96),p.y+42,Math.abs(96-door),10,'#e9c58e')});
+  [[2,92],[176,92],[2,154],[176,154],[2,218],[176,218]].forEach(([x,y])=>tree(g,x,y));
+  PROGRAMS.forEach(p=>building(g,p,state.done[p.id]));
+  g.font='bold 9px sans-serif';g.textAlign='center';
+  PROGRAMS.forEach(p=>{rect(g,p.x+10,p.y+4,48,11,'#1f2547');g.fillStyle='#fff';g.fillText(p.name,p.x+34,p.y+13)});
+  sprite(g,state.x-8,state.y-18,HEROES[state.hero],state.path.length&&(state.step>>3)&1);
+}
+function tick(){
+  if(state.path.length){
+    const [tx,ty]=state.path[0],dx=tx-state.x,dy=ty-state.y,d=Math.hypot(dx,dy);
+    state.step++;
+    if(d<=2.4){state.x=tx;state.y=ty;state.path.shift();if(!state.path.length&&state.target){const t=state.target;state.target=null;visit(t)}}
+    else{state.x+=dx/d*2.4;state.y+=dy/d*2.4}
+    draw();
+  }
+  requestAnimationFrame(tick);
+}
+function goTo(p){
+  if(veil.classList.contains('on')||state.target)return;
+  const door=[p.x+34,p.y+47];
+  state.target=p;state.path=[[96,state.y],[96,door[1]],door];
+}
+map.addEventListener('click',e=>{
+  const r=map.getBoundingClientRect(),x=(e.clientX-r.left)*192/r.width,y=(e.clientY-r.top)*240/r.height;
+  const p=PROGRAMS.find(p=>x>=p.x&&x<=p.x+68&&y>=p.y-4&&y<=p.y+46);
+  if(p)goTo(p);
+});
+
+/* ───── 視窗 ───── */
+function show(html){panel.innerHTML=html;veil.classList.add('on');panel.scrollTop=0}
+function close(){veil.classList.remove('on');refresh()}
+function portrait(i,el){const g=el.getContext('2d');el.width=16;el.height=21;sprite(g,0,1,HEROES[i],0)}
+function refresh(){
+  const n=Object.keys(state.done).length;
+  $('#badges').innerHTML=PROGRAMS.map(p=>`<i title="${p.name}" style="${state.done[p.id]?'background:'+p.color:''}"></i>`).join('');
+  $('#rooms').innerHTML=PROGRAMS.map(p=>`<button data-id="${p.id}" class="${state.done[p.id]?'done':''}">${state.done[p.id]?'✓ ':''}${p.name}</button>`).join('');
+  document.querySelectorAll('#rooms button').forEach(b=>b.onclick=()=>goTo(PROGRAMS.find(p=>p.id===b.dataset.id)));
+  const f=$('#finish');f.disabled=!n;
+  f.textContent=!n?'先拜訪一間教室':n<6?`看我的探險卡（${n}/6）`:'6 間全破！領取探險卡';
+  draw();
+}
+
+function title(){
+  show(`<h1>四維學程<br>探險隊</h1>
+  <p style="text-align:center">走訪 6 間學程教室，玩小挑戰，<br>找到你最想學的那一個！</p>
+  <h3>選一位嚮導角色</h3>
+  <div class="pick">${HEROES.map((h,i)=>`<button data-i="${i}" aria-pressed="${i===state.hero}"><canvas></canvas>${h.name}</button>`).join('')}</div>
+  <button class="primary" id="go">出發！</button>
+  <p class="small">約 5 分鐘。不需登入，不蒐集個人資料。</p>`);
+  panel.querySelectorAll('.pick button').forEach(b=>{portrait(+b.dataset.i,b.querySelector('canvas'));b.onclick=()=>{state.hero=+b.dataset.i;panel.querySelectorAll('.pick button').forEach(o=>o.setAttribute('aria-pressed',o===b))}});
+  $('#go').onclick=close;
+}
+
+function visit(p){
+  show(`<h2>${p.name}學程</h2>
+  <div class="say"><canvas id="me"></canvas><p>${p.hello}</p></div>
+  <div id="game"></div><p class="msg" id="msg" aria-live="polite"></p>
+  <button id="leave">回到校園</button>`);
+  portrait(state.hero,$('#me'));
+  $('#leave').onclick=close;
+  GAMES[p.game]($('#game'),t=>{$('#msg').textContent=t},()=>{
+    const msg=$('#msg');msg.textContent='挑戰成功！';
+    panel.querySelectorAll('#game button').forEach(b=>b.disabled=true);
+    const next=document.createElement('button');next.className='primary';next.textContent='領取徽章，看學程介紹';
+    next.onclick=()=>info(p);msg.after(next);next.scrollIntoView({block:'nearest'});
+  });
+}
+
+function info(p){
+  const prev=state.done[p.id]||0;state.done[p.id]=prev||-1;refresh();
+  show(`<h2>獲得「${p.name}」徽章！</h2>
+  <h3>在學什麼</h3><p>${p.courses}</p>
+  <h3>在哪裡練</h3><p>${p.gear}</p>
+  <h3>證照與實作</h3><p>${p.skill}</p>
+  <h3>未來方向</h3><p>${p.next}</p>
+  <h3>剛剛玩起來，你有多喜歡？</h3>
+  <div class="row"><button data-s="1">♡ 普通</button><button data-s="2">♥ 喜歡</button><button data-s="3" class="primary">♥♥ 超愛</button></div>`);
+  panel.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{state.done[p.id]=+b.dataset.s;close()});
+}
+
+/* ───── 小挑戰 ───── */
+const GAMES={
+ memory(el,say,win){
+  const C=[['紅燈','#e8604c'],['黃燈','#ffc83d'],['綠燈','#2fae83'],['藍燈','#4f8ef0']];
+  el.innerHTML=`<div class="grid2">${C.map((c,i)=>`<button data-i="${i}" style="background:${c[1]};height:64px">${c[0]}</button>`).join('')}</div><button id="play" style="width:100%;margin-top:12px">播放燈號</button>`;
+  const lamps=[...el.querySelectorAll('[data-i]')];let seq=[],pos=0,busy=true;
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));
+  el.querySelector('#play').onclick=async e=>{
+    e.target.disabled=true;busy=true;pos=0;if(!seq.length)seq=Array.from({length:4},()=>Math.random()*4|0);say('仔細看…');
+    for(const i of seq){await wait(250);lamps[i].style.filter='brightness(1.7)';lamps[i].style.transform='scale(1.08)';await wait(450);lamps[i].style.filter=lamps[i].style.transform=''}
+    busy=false;say('換你按：0 / 4');e.target.disabled=false;e.target.textContent='再看一次';
+  };
+  lamps.forEach(b=>b.onclick=()=>{
+    if(busy){say('先按「播放燈號」');return}
+    if(+b.dataset.i!==seq[pos]){busy=true;pos=0;say('接錯線了！按「再看一次」');return}
+    if(++pos===4){busy=true;win()}else say(`換你按：${pos} / 4`);
+  });
+ },
+ robot(el,say,win){
+  const N=4,walls=[5,7,14],goal=3,start=12;let cmds=[],running=false;
+  el.innerHTML=`<div class="cells"></div><p class="msg" id="list"></p>
+  <div class="grid3"><button data-d="-1">← 左</button><button data-d="-4">↑ 上</button><button data-d="1">→ 右</button><button id="undo">刪一步</button><button data-d="4">↓ 下</button><button id="run" class="primary">執行</button></div>`;
+  const cells=el.querySelector('.cells'),list=el.querySelector('#list');
+  const paint=at=>{cells.innerHTML=Array.from({length:N*N},(_,i)=>`<div class="cell" style="${walls.includes(i)?'background:#5b628f':''}">${i===at?'🤖':i===goal?'🔋':''}</div>`).join('')};
+  const listing=()=>{list.textContent=cmds.length?cmds.map(d=>({'-1':'←','1':'→','-4':'↑','4':'↓'})[d]).join(' '):'指令：（還沒有）'};
+  paint(start);listing();
+  el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(!running&&cmds.length<10){cmds.push(+b.dataset.d);listing()}});
+  el.querySelector('#undo').onclick=()=>{if(!running){cmds.pop();listing()}};
+  el.querySelector('#run').onclick=()=>{
+    if(running||!cmds.length)return;running=true;let at=start,i=0;paint(at);say('機器人移動中…');
+    const t=setInterval(()=>{
+      if(!el.isConnected){clearInterval(t);return}
+      const d=cmds[i++],to=at+d,off=to<0||to>15||(Math.abs(d)===1&&(to>>2)!==(at>>2));
+      if(d===undefined||off||walls.includes(to)){clearInterval(t);running=false;paint(start);say(d===undefined?'還沒到充電站，再加幾步！':'撞到了！修改指令再試一次');return}
+      at=to;paint(at);
+      if(at===goal){clearInterval(t);win()}
+    },300);
+  };
+ },
+ ledger(el,say,win){
+  const items=shuffle([['影印紙',120],['海報顏料',180],['點心',250],['獎狀框',90],['膠帶',60],['電池',150]]),goal=450;
+  el.innerHTML=`<p style="text-align:center">本次支出共 <b>${goal}</b> 元，是哪三張收據？</p><div class="grid2" style="margin-top:8px">${items.map((x,i)=>`<button data-i="${i}">${x[0]}<br>$${x[1]}</button>`).join('')}</div>`;
+  const on=new Set();
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i;on.has(i)?on.delete(i):on.add(i);b.className=on.has(i)?'primary':'';
+    const sum=[...on].reduce((s,i)=>s+items[i][1],0);say(`已選 ${on.size} 張，合計 ${sum} 元`);
+    if(on.size===3&&sum===goal)win();
+  });
+ },
+ shop(el,say,win){
+  const Q=[['想送阿嬤一個有孫子照片的生日禮物。',['客製照片馬克杯','運動水壺','素面筆記本'],0],
+   ['班上要辦活動，想讓大家穿得一樣。',['紀念明信片','客製班服','鑰匙圈'],1],
+   ['外地朋友來花蓮玩，想要有人幫忙排行程。',['手機殼','貼紙組','兩天一夜遊程'],2]];
+  let n=0;
+  const ask=()=>{const q=Q[n];el.innerHTML=`<p>客人 ${n+1}/3：「${q[0]}」</p><div style="display:grid;gap:10px;margin-top:8px">${q[1].map((o,i)=>`<button data-i="${i}">${o}</button>`).join('')}</div>`;
+    el.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(+b.dataset.i!==q[2]){say('客人搖搖頭，再想想～');return}say('成交！');if(++n<Q.length)ask();else win()})};
+  ask();
+ },
+ japan(el,say,win){
+  const P=[['おはよう','早安'],['ありがとう','謝謝'],['こんばんは','晚安（見面時）'],['いただきます','我要開動了']];
+  el.innerHTML=`<div class="grid2"><div style="display:grid;gap:10px">${shuffle(P.map((p,i)=>`<button lang="ja" data-j="${i}">${p[0]}</button>`)).join('')}</div><div style="display:grid;gap:10px">${shuffle(P.map((p,i)=>`<button data-z="${i}">${p[1]}</button>`)).join('')}</div></div>`;
+  let pick=null,n=0;
+  el.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-j]').forEach(o=>o.className='');b.className='primary';pick=b;say('右邊哪個是它的意思？')});
+  el.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{
+    if(!pick){say('先點左邊的日語');return}
+    if(pick.dataset.j!==b.dataset.z){say('ちがう～不是這個喔');return}
+    pick.disabled=b.disabled=true;pick=null;say('正解！');if(++n===P.length)win();
+  });
+ },
+ drink(el,say,win){
+  const steps=[['加冰塊','#bfe6ff'],['倒果糖','#ffd36b'],['倒紅茶','#b4552d'],['加鮮奶','#fff3d6']];
+  el.innerHTML=`<p style="text-align:center">冰奶茶做法：冰塊 → 果糖 → 紅茶 → 鮮奶</p><div id="cup" style="width:110px;height:132px;margin:10px auto;border:4px solid #1f2547;border-top:0;display:flex;flex-direction:column-reverse;background:#fff"></div><div class="grid2">${shuffle(steps.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`)).join('')}</div>`;
+  let n=0;const cup=el.querySelector('#cup');
+  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+    const i=+b.dataset.i;if(i!==n){say('順序不對，看一下做法～');return}
+    cup.insertAdjacentHTML('beforeend',`<div style="height:32px;background:${steps[i][1]}"></div>`);b.disabled=true;say(steps[i][0]+'完成');
+    if(++n===4)win();
+  });
+ }
+};
+
+/* ───── 探險卡 ───── */
+function result(){
+  const list=PROGRAMS.filter(p=>state.done[p.id]).sort((a,b)=>state.done[b.id]-state.done[a.id]);
+  const top=list.filter(p=>state.done[p.id]===state.done[list[0].id]);
+  show(`<canvas id="card" width="540" height="720" aria-label="我的探險卡：最有興趣的是${top.map(p=>p.name).join('、')}"></canvas>
+  <p class="small">這是興趣探索，不是性向測驗。想更了解學程，歡迎到四維高中參觀詢問。</p>
+  <button class="primary" id="save">儲存探險卡</button>
+  <div class="row"><button id="back">繼續探險</button><button id="again">重新開始</button></div>`);
+  const c=$('#card'),g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  rect(g,0,0,540,720,'#1f2547');rect(g,16,16,508,688,'#fff6df');rect(g,16,16,508,110,top[0].color);
+  const text=(t,y,size,color)=>{g.fillStyle=color||'#1f2547';g.textAlign='center';g.font=`bold ${size}px "Noto Sans TC",sans-serif`;g.fillText(t,270,y,470)};
+  text('花蓮四維高中',60,24,'#fff');text('學程探險卡',105,40,'#fff');
+  const s=document.createElement('canvas');s.width=16;s.height=21;sprite(s.getContext('2d'),0,1,HEROES[state.hero],0);
+  g.drawImage(s,190,145,160,210);
+  text(`嚮導：${HEROES[state.hero].name}`,385,22);
+  text('我最有興趣的是',440,26);
+  text(top.length>2?`${top.length} 個學程都很有興趣`:top.map(p=>p.name).join('・'),495,42,'#c2412d');
+  text(`收集徽章 ${list.length} / 6`,560,24);
+  PROGRAMS.forEach((p,i)=>{const x=57+i*74;rect(g,x,585,56,56,'#1f2547');rect(g,x+5,590,46,46,state.done[p.id]?p.color:'#d8d2c0');g.fillStyle='#1f2547';g.font='bold 14px sans-serif';g.textAlign='center';g.fillText(p.name,x+28,665,72)});
+  $('#save').onclick=()=>{const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='四維學程探險卡.png';a.click()};
+  $('#back').onclick=close;
+  $('#again').onclick=()=>{state.done={};state.x=96;state.y=226;refresh();title()};
+}
+$('#finish').onclick=result;
+
+refresh();title();tick();
+</script>
+</body>
+</html>
