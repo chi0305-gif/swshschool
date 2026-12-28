@@ -226,23 +226,85 @@ function room(cv,id,done,w=96){
   prop(g,id);rect(g,7,35,6,9,'#c9685a');rect(g,6,28,8,8,'#2f8f4e');g.restore();
   if(done){rect(g,w-16,3,13,13,K);rect(g,w-15,4,11,11,'#ffd54a');[[0,3],[1,4],[2,5],[3,4],[4,3],[5,2],[6,1]].forEach(([x,y])=>rect(g,w-13+x,5+y,1,3,K))}
 }
-/* 全畫面背景：花蓮的山、海、校園和路上的同學 */
+/* 全畫面背景：參考四維高中校門口街景畫成的像素風 */
 const bg=$('#bg'),bgx=bg.getContext('2d');
 const walkers=[0,1,2,3,1,0].map((h,i)=>({h,p:i*0.17,v:(i%2?-1:1)*(3+i%3)}));
+const RED='#a8403a',DARKRED='#7e2b2b',WHITE='#f3eee2',GLASS='#6f9fb8';
+function mountain(g,W){
+  for(let x=0;x<W;x+=3){
+    const near=Math.max(0,120-Math.abs(x-W*.08)*.55)+6*Math.sin(x/11)+3*Math.sin(x/5),far=40+14*Math.sin(x/41+1)+6*Math.sin(x/13);
+    rect(g,x,170-far,3,far,'#6f9f9a');
+    if(near>0){rect(g,x,170-near,3,near,'#35704f');rect(g,x,170-near*.62+4*Math.sin(x/7),3,3,'#48875c');rect(g,x,170-near*.34+3*Math.sin(x/4),3,3,'#2b5e43')}
+  }
+}
+/* 一段校舍：紅色樓身、白色樓層線、成排窗戶和冷氣 */
+function wing(g,x,y,w,floors){
+  const h=floors*19+6;
+  rect(g,x-1,y-9,w+2,h+9,K);rect(g,x,y,w,h,RED);
+  rect(g,x-3,y-10,w+6,9,DARKRED);for(let i=x-2;i<x+w+2;i+=4)rect(g,i,y-8,2,5,RED);rect(g,x-3,y-2,w+6,2,WHITE);
+  for(let f=0;f<floors;f++){
+    const fy=y+4+f*19;rect(g,x,fy+14,w,3,WHITE);
+    for(let wx=x+4;wx+16<=x+w;wx+=20){
+      rect(g,wx,fy,15,12,WHITE);rect(g,wx+1,fy+1,6,10,GLASS);rect(g,wx+8,fy+1,6,10,GLASS);rect(g,wx+1,fy+5,13,1,WHITE);
+      if((wx+f*7)%3===0)rect(g,wx+4,fy+12,7,4,'#cfd3d6');
+    }
+    for(let px=x+1;px<x+w;px+=40)rect(g,px,fy-4,2,19,DARKRED);
+  }
+}
+function banner(g,x,y,h){rect(g,x,y,8,h,K);rect(g,x+1,y+1,6,h-2,'#d9362f');rect(g,x+2,y+3,4,4,'#ffd54a');for(let i=y+10;i<y+h-4;i+=4)rect(g,x+3,i,2,2,'#ffe9e2')}
+function school(g,cx){
+  wing(g,cx-128,104,100,4);                 /* 左棟 */
+  wing(g,cx+30,86,150,5);                   /* 右棟 */
+  wing(g,cx-32,75,64,5);                    /* 中央樓塔 */
+  rect(g,cx-22,58,44,9,DARKRED);rect(g,cx-25,65,50,2,WHITE);
+  rect(g,cx-7,54,14,14,K);rect(g,cx-6,55,12,12,'#f2c14e');rect(g,cx-3,58,6,6,WHITE);rect(g,cx-1,59,2,4,RED);
+  [58,82,106].forEach(o=>banner(g,cx+o,104,56));
+  /* 川堂入口與樓名匾 */
+  rect(g,cx-30,152,60,26,'#4a2a2e');[cx-27,cx-9,cx+9,cx+24].forEach(x=>rect(g,x,152,4,26,WHITE));
+  rect(g,cx-34,143,68,11,K);rect(g,cx-33,144,66,9,WHITE);for(let i=0;i<3;i++){rect(g,cx-20+i*16,146,7,5,DARKRED)}
+}
+function pillar(g,x,y,h){rect(g,x-1,y-1,14,h+1,K);rect(g,x,y,12,h,RED);for(let i=y+4;i<y+h;i+=5)rect(g,x,i,12,1,DARKRED);rect(g,x-2,y-4,16,4,'#c9685a')}
+/* 把文字轉成不帶模糊邊的像素字 */
+const signText=(()=>{const c=document.createElement('canvas');c.width=52;c.height=14;const g=c.getContext('2d');g.fillStyle=K;g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('四維高中',26,8);
+  const d=g.getImageData(0,0,52,14);for(let i=3;i<d.data.length;i+=4)d.data[i]=d.data[i]>110?255:0;g.putImageData(d,0,0);return c})();
+function frontWall(g,W,cx){
+  rect(g,cx-94,176,122,12,'#a7a29c');
+  for(let x=-4;x<W;x+=6){
+    if(x>cx-92&&x<cx+26)continue; /* 校門與校名牆 */
+    rect(g,x,166+(x%4?1:0),7,12,'#3d7d3a');rect(g,x+1,168,4,3,'#62a24c');
+  }
+  [[0,cx-92],[cx+26,W]].forEach(([a,b])=>{rect(g,a,177,b-a,11,'#b4574a');rect(g,a,181,b-a,5,'#e8e2d6');for(let x=a+3;x<b;x+=7)rect(g,x,181,1,5,'#b9b2a4')});
+  for(let x=cx+70;x<W;x+=62)pillar(g,x,164,24);
+  /* 校名牆 */
+  rect(g,cx-91,163,58,25,K);rect(g,cx-90,164,56,23,WHITE);rect(g,cx-90,180,56,7,'#b4574a');
+  g.drawImage(signText,cx-88,165);
+  pillar(g,cx-30,158,30);pillar(g,cx+14,158,30);
+  for(let x=cx-17;x<cx+13;x+=4)rect(g,x,172,1,16,'#59616b');rect(g,cx-18,174,32,2,'#59616b');
+}
+function street(g,W,H){
+  rect(g,0,188,W,24,'#d9b3a4');for(let y=188;y<212;y+=6)for(let x=0;x<W;x+=6)if((x/6+(y-188)/6)%2<1)rect(g,x,y,6,6,'#c99a8d');
+  rect(g,0,212,W,3,'#8d8d8d');rect(g,0,215,W,H-215,'#646a74');rect(g,0,217,W,1,'#c65a52');
+  for(let x=Math.round(W*.04);x<W*.45;x+=17){rect(g,x+6,221,10,3,'#e8e8e4');rect(g,x+3,224,10,6,'#e8e8e4');rect(g,x,230,10,10,'#e8e8e4')}
+  for(let x=W*.55;x<W;x+=34)rect(g,x,229,18,2,'#f2c14e');
+}
+function streetTree(g,x,y){
+  rect(g,x-3,y,7,206-y,'#6b4a35');rect(g,x-11,y-2,9,4,'#6b4a35');rect(g,x+2,y-8,10,4,'#6b4a35');
+  [[-30,-24,34,22],[-6,-36,36,28],[10,-18,28,20],[-18,-8,30,14],[-2,-44,22,12]].forEach(([a,b,w,h])=>{rect(g,x+a,y+b,w,h,'#2f7a3f');rect(g,x+a+4,y+b+3,w/3,5,'#56a552');rect(g,x+a+w/2,y+b+h-8,w/3,4,'#24602f')});
+}
+function trafficLight(g,x){
+  rect(g,x,112,3,96,'#59616b');rect(g,x-26,113,29,2,'#59616b');rect(g,x-46,109,22,9,K);['#e8604c','#7a6a2a','#2c5c46'].forEach((c,i)=>rect(g,x-44+i*7,111,5,5,c));
+  rect(g,x-2,188,7,4,K);for(let y=192;y<206;y+=4){rect(g,x-2,y,7,2,'#f2c14e');rect(g,x-2,y+2,7,2,K)}
+}
 function scene(t){
-  const H=240,W=Math.max(110,Math.round(H*innerWidth/innerHeight));
+  const H=240,W=Math.max(110,Math.round(H*innerWidth/innerHeight)),cx=Math.round(W/2);
   if(bg.width!==W||bg.height!==H){bg.width=W;bg.height=H}
   const g=bgx;
-  rect(g,0,0,W,H,'#4fb4ff');rect(g,0,70,W,60,'#8fd3ff');
-  for(let i=0;i<5;i++)cloud(g,((i*83+t/900)%(W+60))-40,14+(i*31)%64);
-  for(let x=0;x<W;x+=4){const a=Math.round(62+22*Math.sin(x/37)+10*Math.sin(x/13));rect(g,x,150-a,4,a,'#4c8f9c');const b=Math.round(34+14*Math.sin(x/23+2));rect(g,x,158-b,4,b,'#3f9a68')}
-  rect(g,0,150,W,28,'#2f86d6');for(let i=0;i<W/14;i++)rect(g,(i*29+t/400)%W,153+(i*7)%20,6,1,'#bfe6ff');
-  /* 校舍 */
-  const sx=Math.round(W*.04);rect(g,sx,124,74,58,K);rect(g,sx+2,126,70,54,'#fff1d0');rect(g,sx-2,120,78,7,'#c2554a');rect(g,sx+27,106,20,20,K);rect(g,sx+29,108,16,18,'#fff1d0');rect(g,sx+25,103,24,5,'#c2554a');rect(g,sx+33,111,8,8,'#fff');rect(g,sx+36,112,1,4,K);rect(g,sx+36,115,4,1,K);
-  for(let r=0;r<3;r++)for(let c=0;c<6;c++)rect(g,sx+7+c*11,133+r*14,6,8,'#5aa8d8');
-  rect(g,0,178,W,62,'#e9b98a');rect(g,0,178,W,8,'#6cc25a');for(let y=194;y<H;y+=9)for(let x=(y%18?0:9);x<W;x+=18)rect(g,x,y,8,1,'#c9906a');
-  [W*.34,W*.86,W-18].forEach((x,i)=>tree(g,x,146+(i%2)*4));tree(g,-8,156);
-  walkers.forEach((w,i)=>{const x=(((w.p*W+t*w.v/250)%(W+20))+W+20)%(W+20)-16;sprite(g,x|0,197+(i%3)*9,HEROES[w.h],(t/240|0)%2)});
+  rect(g,0,0,W,H,'#69b6ef');rect(g,0,60,W,60,'#93cdf3');rect(g,0,120,W,60,'#bfe2f6');
+  for(let i=0;i<5;i++)cloud(g,((i*83+t/900)%(W+60))-40,12+(i*31)%58);
+  mountain(g,W);school(g,cx);frontWall(g,W,cx);street(g,W,H);
+  streetTree(g,Math.round(Math.max(W*.86,cx+52)),150);
+  if(W>240)trafficLight(g,Math.round(W*.2));
+  walkers.forEach((w,i)=>{const x=(((w.p*W+t*w.v/250)%(W+20))+W+20)%(W+20)-16;sprite(g,x|0,187+(i%3)*4,HEROES[w.h],(t/240|0)%2)});
 }
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(still){scene(0);addEventListener('resize',()=>scene(0))}
