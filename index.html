@@ -57,14 +57,31 @@ p{font-size:15px}
 .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:space-between;align-items:center}
 .row.fill>button{flex:1}
 .small{font-size:12px;opacity:.75}
-#banner{width:100%;height:auto;border:3px solid var(--ink);border-radius:10px}
+#banner{width:100%;max-width:440px;margin:0 auto;height:auto;border:3px solid var(--ink);border-radius:10px}
 .say{display:flex;gap:10px;align-items:center;border-left:6px solid #e8a02c;background:#ffedb8;border-radius:6px;padding:10px 12px}
 .say canvas{width:38px;height:48px;flex:none}
-#game{width:100%;max-width:440px;margin:0 auto}
+#game{width:100%;max-width:440px;margin:0 auto;display:flex;flex-direction:column;gap:10px}
+.round{color:var(--teal);text-align:center}
+.big{text-align:center;font-size:18px}
+.wide{width:100%}
+.lamp{height:68px;background:var(--c);opacity:.55}
+.lamp.on{opacity:1;filter:brightness(1.6);transform:scale(1.06)}
+.cell.wall{background:#5b628f}
+.meter{height:12px;border:2px solid var(--ink);border-radius:6px;overflow:hidden}
+.meter i{display:block;height:100%;width:100%;background:#2fae83;transition:width 1s linear}
+.receipt{background:#fff;border:3px dashed var(--ink);border-radius:8px;padding:10px 14px}
+.flips{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.flip{height:66px;padding:2px;background:#ef7fae;font-size:15px;line-height:1.25}
+.flip.open{background:#fff}
+.flip.hit{background:#c9f2dd}
+.flip small{display:block;font-size:11px;opacity:.7}
+.glass{width:120px;height:168px;margin:0 auto;border:4px solid var(--ink);border-top:0;border-radius:0 0 12px 12px;background:#fff;position:relative}
+#liquid{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column-reverse}
+#line{position:absolute;left:-12px;right:-12px;border-top:4px dashed var(--red)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .msg{min-height:26px;text-align:center}
-.cells{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;max-width:300px;margin:0 auto}
+.cells{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;width:100%;max-width:300px;margin:0 auto}
 .cell{aspect-ratio:1;border:3px solid var(--ink);border-radius:6px;background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px}
 .info{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .info div{background:#fffdf5;border:3px solid var(--ink);border-radius:10px;padding:10px 12px}
@@ -98,7 +115,7 @@ p{font-size:15px}
   <header><h2>玩法說明</h2><button id="x" aria-label="關閉">✕</button></header>
   <section>
     <h3>01　選嚮導</h3><p>在首頁選一位嚮導角色，再按「出發」。</p>
-    <h3>02　拜訪學程教室</h3><p>6 間教室順序不拘。每間有一個小挑戰，過關就拿到徽章，還能看學程介紹。</p>
+    <h3>02　拜訪學程教室</h3><p>6 間教室順序不拘。每間有一個 3 回合的小挑戰，全部過關就拿到徽章，還能看學程介紹。</p>
     <h3>03　領取探險卡</h3><p>每間教室選一下你有多喜歡，最後會整理出你最有興趣的學程。拜訪 1 間以上就能領卡。</p>
     <p class="small">這是興趣探索，不是性向測驗。不需登入，不蒐集個人資料。</p>
     <button class="primary" id="ok">知道了</button>
@@ -114,37 +131,37 @@ const shuffle=a=>a.map(v=>[Math.random(),v]).sort((x,y)=>x[0]-y[0]).map(x=>x[1])
 /* 學程資料：整理自《114年四維高中簡介》P11–P18。招生前請教務處核對當年度內容。 */
 const PROGRAMS=[
  {id:'ee',name:'電子技術',color:'#f2a33a',
-  hello:'歡迎來到焊接桌！看好燈號順序，幫我把電路點亮。',
+  hello:'歡迎來到焊接桌！記住燈號順序，一次比一次長喔。',
   courses:'通訊電子、視聽電子、數位電子、工業電子、電器修護',
   gear:'視聽電子、工業電子、儀表電子等技能檢定場',
   skill:'視聽電子、工業電子、電腦硬體裝修等技術士檢定',
   next:'科技大學電子、光電、資訊、電腦通訊相關科系', game:'memory'},
  {id:'it',name:'資訊技術',color:'#4f8ef0',
-  hello:'我的機器人迷路了！排好指令，帶它走到充電站。',
+  hello:'機器人要出任務了！先寫好全部指令，再按執行。',
   courses:'程式設計、網頁製作、機電整合、自動控制、機器人',
   gear:'硬體裝修與網路架設檢定場、機器人創客教室',
   skill:'電腦硬體裝修、網路架設、視聽電子等證照',
   next:'台灣科大、台北科大、高雄科大等科技大學', game:'robot'},
  {id:'dp',name:'資料處理',color:'#8c6ae0',
-  hello:'社團採買要記帳，幫我挑出剛好符合金額的收據。',
+  hello:'社團帳目對不起來！下班前幫我找出是哪幾張收據。',
   courses:'程式設計、資料庫、會計資訊、商業簡報、電腦繪圖、微電影',
   gear:'多媒體網路專業教室、虛擬數位攝影棚、技能檢定場',
   skill:'電腦軟體應用乙丙級、會計資訊丙級',
   next:'台灣科大、台北科大、高雄科大、台北商業大學等', game:'ledger'},
  {id:'ec',name:'電子商務',color:'#e8604c',
-  hello:'實習商店開門囉！客人要什麼，幫他找出最適合的商品。',
+  hello:'實習商店開門囉！你來站收銀台，幫客人找零。',
   courses:'電子商務實務、網路商店經營、網路行銷、影音剪輯、遊程設計、個性化商品製作',
   gear:'網路商店教室、個性化商品設計教室、遊程設計認證場',
   skill:'門市服務 POS 實作、個性化商品實習商店',
   next:'商管、行銷、設計相關科系', game:'shop'},
  {id:'jp',name:'應用日語',color:'#ef7fae',
-  hello:'こんにちは！幫這些日語招呼語找到中文意思吧。',
+  hello:'こんにちは！翻牌找出日語和它的中文意思吧。',
   courses:'日本文化、日本旅遊、觀光日語、日語導覽、配音實務',
   gear:'多媒體語言教室、互動語言學習軟體',
   skill:'日語能力檢定、日本名城大學附屬高校交流',
   next:'文藻外語大學、高雄餐旅大學、科技大學相關科系', game:'japan'},
  {id:'fb',name:'觀光餐飲',color:'#2fae83',
-  hello:'今天的招牌飲料交給你，照步驟做就對了。',
+  hello:'吧台交給你！倒到紅線就按「停」，手要快。',
   courses:'中餐烹飪、中式麵食、烘焙、飲料調製、餐飲服務',
   gear:'飲調、中餐、烘焙、餐服、客房實習教室',
   skill:'餐飲服務、中餐、麵食、烘焙、飲料調製等技術士證照',
@@ -282,6 +299,7 @@ function visit(p){
   const g=$('#banner').getContext('2d');sprite(g,166,31,HEROES[state.hero],0);
   portrait(state.hero,$('#me'));
   $('#leave').onclick=hub;
+  wait(0).then(()=>$('#banner')?.scrollIntoView({block:'start'}));
   GAMES[p.game]($('#game'),t=>{$('#msg').textContent=t},()=>{
     const msg=$('#msg');msg.textContent='挑戰成功！';beep([660,880,1320]);
     stage.querySelectorAll('#game button').forEach(b=>b.disabled=true);
@@ -299,84 +317,154 @@ function info(p){
   stage.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{state.done[p.id]=+b.dataset.s;hub()});
 }
 
-/* ───── 小挑戰 ───── */
+/* ───── 小挑戰：每個學程 3 回合，越後面越難 ───── */
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const head=(n,t)=>`<p class="round">第 ${n+1} / 3 回合　${t}</p>`;
 const GAMES={
+ /* 電子技術：記住越來越長的燈號 */
  memory(el,say,win){
-  const C=[['紅燈','#e8604c'],['黃燈','#ffc83d'],['綠燈','#2fae83'],['藍燈','#4f8ef0']];
-  el.innerHTML=`<div class="grid2">${C.map((c,i)=>`<button data-i="${i}" style="background:${c[1]};height:64px">${c[0]}</button>`).join('')}</div><button id="play" style="width:100%;margin-top:12px">播放燈號</button>`;
-  const lamps=[...el.querySelectorAll('[data-i]')];let seq=[],pos=0,busy=true;
-  const wait=ms=>new Promise(r=>setTimeout(r,ms));
-  el.querySelector('#play').onclick=async e=>{
-    e.target.disabled=true;busy=true;pos=0;if(!seq.length)seq=Array.from({length:4},()=>Math.random()*4|0);say('仔細看…');
-    for(const i of seq){await wait(250);lamps[i].style.filter='brightness(1.7)';lamps[i].style.transform='scale(1.08)';await wait(450);lamps[i].style.filter=lamps[i].style.transform=''}
-    busy=false;say('換你按：0 / 4');e.target.disabled=false;e.target.textContent='再看一次';
+  const C=[['紅燈','#e8604c',262],['黃燈','#ffc83d',330],['綠燈','#2fae83',392],['藍燈','#4f8ef0',523]],LEN=[3,4,6];
+  let r=0,seq,pos,busy;
+  const make=()=>{seq=Array.from({length:LEN[r]},()=>Math.random()*4|0)};
+  const draw=()=>{
+    el.innerHTML=head(r,`記住 ${LEN[r]} 個燈號`)+`<div class="grid2">${C.map((c,i)=>`<button class="lamp" data-i="${i}" style="--c:${c[1]}">${c[0]}</button>`).join('')}</div><button id="play" class="primary wide">播放燈號</button>`;
+    const lamps=[...el.querySelectorAll('.lamp')],play=el.querySelector('#play');busy=true;pos=0;
+    const flash=async(i,ms)=>{lamps[i].classList.add('on');beep([C[i][2]]);await wait(ms);lamps[i].classList.remove('on')};
+    play.onclick=async()=>{play.disabled=true;busy=true;pos=0;say('仔細看…');
+      for(const i of seq){await wait(220);if(!el.isConnected)return;await flash(i,520-r*110)}
+      busy=false;play.disabled=false;play.textContent='再看一次';say(`換你按：0 / ${seq.length}`)};
+    lamps.forEach(b=>b.onclick=()=>{
+      if(busy){say('先按「播放燈號」');return}
+      const i=+b.dataset.i;flash(i,180);
+      if(i!==seq[pos]){busy=true;say('短路了！按「再看一次」');return}
+      if(++pos<seq.length){say(`換你按：${pos} / ${seq.length}`);return}
+      busy=true;if(++r===3){win();return}say('電路通了！下一回合');make();wait(700).then(()=>{if(el.isConnected)draw()});
+    });
   };
-  lamps.forEach(b=>b.onclick=()=>{
-    if(busy){say('先按「播放燈號」');return}
-    if(+b.dataset.i!==seq[pos]){busy=true;pos=0;say('接錯線了！按「再看一次」');return}
-    if(++pos===4){busy=true;win()}else say(`換你按：${pos} / 4`);
-  });
+  make();draw();
  },
+ /* 資訊技術：寫指令讓機器人先撿零件、再回充電站 */
  robot(el,say,win){
-  const N=4,walls=[5,7,14],goal=3,start=12;let cmds=[],running=false;
-  el.innerHTML=`<div class="cells"></div><p class="msg" id="list"></p>
-  <div class="grid3"><button data-d="-1">← 左</button><button data-d="-4">↑ 上</button><button data-d="1">→ 右</button><button id="undo">刪一步</button><button data-d="4">↓ 下</button><button id="run" class="primary">執行</button></div>`;
-  const cells=el.querySelector('.cells'),list=el.querySelector('#list');
-  const paint=at=>{cells.innerHTML=Array.from({length:N*N},(_,i)=>`<div class="cell" style="${walls.includes(i)?'background:#5b628f':''}">${i===at?'🤖':i===goal?'🔋':''}</div>`).join('')};
-  const listing=()=>{list.textContent=cmds.length?cmds.map(d=>({'-1':'←','1':'→','-4':'↑','4':'↓'})[d]).join(' '):'指令：（還沒有）'};
-  paint(start);listing();
-  el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(!running&&cmds.length<10){cmds.push(+b.dataset.d);listing()}});
-  el.querySelector('#undo').onclick=()=>{if(!running){cmds.pop();listing()}};
-  el.querySelector('#run').onclick=()=>{
-    if(running||!cmds.length)return;running=true;let at=start,i=0;paint(at);say('機器人移動中…');
-    const t=setInterval(()=>{
-      if(!el.isConnected){clearInterval(t);return}
-      const d=cmds[i++],to=at+d,off=to<0||to>15||(Math.abs(d)===1&&(to>>2)!==(at>>2));
-      if(d===undefined||off||walls.includes(to)){clearInterval(t);running=false;paint(start);say(d===undefined?'還沒到充電站，再加幾步！':'撞到了！修改指令再試一次');return}
-      at=to;paint(at);
-      if(at===goal){clearInterval(t);win()}
-    },300);
+  const MAPS=[{walls:[5,7,14],start:12,goal:3,part:null},{walls:[8,9,6],start:12,goal:0,part:11},{walls:[13,9,5,11,3],start:12,goal:15,part:2}];
+  const ARROW={'-1':'←','1':'→','-4':'↑','4':'↓'};
+  let r=0;
+  const draw=()=>{
+    const m=MAPS[r];let cmds=[],running=false;
+    el.innerHTML=head(r,m.part===null?'走到充電站 🔋':'先撿齒輪 ⚙️ 再到充電站 🔋')+`<div class="cells"></div><p class="msg" id="list"></p>
+    <div class="grid3"><button data-d="-1">← 左</button><button data-d="-4">↑ 上</button><button data-d="1">→ 右</button><button id="undo">刪一步</button><button data-d="4">↓ 下</button><button id="run" class="primary">執行</button></div>`;
+    const cells=el.querySelector('.cells'),list=el.querySelector('#list');
+    const paint=(at,got)=>{cells.innerHTML=Array.from({length:16},(_,i)=>`<div class="cell${m.walls.includes(i)?' wall':''}" data-c="${i}">${i===at?'🤖':i===m.goal?'🔋':i===m.part&&!got?'⚙️':''}</div>`).join('')};
+    const listing=()=>{list.textContent='指令：'+(cmds.map(d=>ARROW[d]).join(' ')||'（還沒有）')};
+    paint(m.start);listing();
+    el.querySelectorAll('[data-d]').forEach(b=>b.onclick=()=>{if(!running&&cmds.length<14){cmds.push(+b.dataset.d);listing()}});
+    el.querySelector('#undo').onclick=()=>{if(!running){cmds.pop();listing()}};
+    el.querySelector('#run').onclick=async()=>{
+      if(running||!cmds.length)return;running=true;let at=m.start,got=m.part===null;say('機器人移動中…');
+      for(const d of cmds){
+        await wait(260);if(!el.isConnected)return;
+        const to=at+d,off=to<0||to>15||(Math.abs(d)===1&&(to>>2)!==(at>>2));
+        if(off||m.walls.includes(to)){running=false;paint(m.start);say('撞到了！修改指令再試一次');return}
+        at=to;if(at===m.part){got=true;beep([990])}paint(at,got);
+        if(at===m.goal&&got){if(++r===3){win();return}say('抵達！下一張地圖');await wait(800);if(el.isConnected)draw();return}
+      }
+      running=false;paint(m.start);say(got?'還沒到充電站，再加幾步！':'還沒撿到齒輪喔！');
+    };
   };
+  draw();
  },
+ /* 資料處理：限時找出金額相符的收據 */
  ledger(el,say,win){
-  const items=shuffle([['影印紙',120],['海報顏料',180],['點心',250],['獎狀框',90],['膠帶',60],['電池',150]]),goal=450;
-  el.innerHTML=`<p style="text-align:center">本次支出共 <b>${goal}</b> 元，是哪三張收據？</p><div class="grid2" style="margin-top:8px">${items.map((x,i)=>`<button data-i="${i}">${x[0]}<br>$${x[1]}</button>`).join('')}</div>`;
-  const on=new Set();
-  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-    const i=+b.dataset.i;on.has(i)?on.delete(i):on.add(i);b.className=on.has(i)?'primary':'';
-    const sum=[...on].reduce((s,i)=>s+items[i][1],0);say(`已選 ${on.size} 張，合計 ${sum} 元`);
-    if(on.size===3&&sum===goal)win();
-  });
+  const NAMES=['影印紙','海報顏料','點心','獎狀框','膠帶','電池','氣球','瓶裝水'];
+  let r=0,timer;
+  const draw=()=>{
+    clearInterval(timer);
+    const need=r?3:2,prices=shuffle([30,45,60,75,90,110,120,150,180,200,230,250]).slice(0,4+r*2);
+    const names=shuffle(NAMES).slice(0,prices.length),goal=shuffle(prices).slice(0,need).reduce((a,b)=>a+b,0);
+    let left=45;const on=new Set();
+    el.innerHTML=head(r,`找出 ${need} 張收據`)+`<p class="big">帳上支出 <b id="goal">${goal}</b> 元</p><div class="meter"><i></i></div><div class="grid2">${prices.map((v,i)=>`<button data-v="${v}" data-i="${i}">🧾 ${names[i]}<br>$${v}</button>`).join('')}</div>`;
+    const bar=el.querySelector('.meter i');
+    el.querySelectorAll('[data-v]').forEach(b=>b.onclick=()=>{
+      const i=+b.dataset.i;on.has(i)?on.delete(i):on.add(i);b.classList.toggle('primary',on.has(i));
+      const sum=[...on].reduce((s,i)=>s+prices[i],0);say(`已選 ${on.size} 張，合計 ${sum} 元`);
+      if(on.size===need&&sum===goal){clearInterval(timer);if(++r===3){win();return}say('帳平了！下一本帳');el.querySelectorAll('button').forEach(x=>x.disabled=true);wait(800).then(()=>{if(el.isConnected)draw()})}
+    });
+    timer=setInterval(()=>{
+      if(!el.isConnected){clearInterval(timer);return}
+      bar.style.width=(--left/45*100)+'%';
+      if(left<=0){say('下班時間到！換一本帳再試');draw()}
+    },1000);
+  };
+  draw();
  },
+ /* 電子商務：門市 POS 結帳找零 */
  shop(el,say,win){
-  const Q=[['想送阿嬤一個有孫子照片的生日禮物。',['客製照片馬克杯','運動水壺','素面筆記本'],0],
-   ['班上要辦活動，想讓大家穿得一樣。',['紀念明信片','客製班服','鑰匙圈'],1],
-   ['外地朋友來花蓮玩，想要有人幫忙排行程。',['手機殼','貼紙組','兩天一夜遊程'],2]];
-  let n=0;
-  const ask=()=>{const q=Q[n];el.innerHTML=`<p>客人 ${n+1}/3：「${q[0]}」</p><div style="display:grid;gap:10px;margin-top:8px">${q[1].map((o,i)=>`<button data-i="${i}">${o}</button>`).join('')}</div>`;
-    el.querySelectorAll('button').forEach(b=>b.onclick=()=>{if(+b.dataset.i!==q[2]){say('客人搖搖頭，再想想～');return}say('成交！');if(++n<Q.length)ask();else win()})};
-  ask();
+  const GOODS=[['客製馬克杯',180],['班服',250],['明信片',35],['鑰匙圈',65],['帆布袋',120],['貼紙組',45]];
+  let r=0;
+  const draw=()=>{
+    const cart=shuffle(GOODS).slice(0,r+1).map(g=>[g[0],g[1],r===2&&Math.random()<.5?2:1]);
+    const total=cart.reduce((s,c)=>s+c[1]*c[2],0),paid=total<500?500:1000,change=paid-total;
+    let given=[];
+    el.innerHTML=head(r,'幫客人結帳找零')+`<div class="receipt">${cart.map(c=>`<div><span>${c[0]} $${c[1]} × ${c[2]}</span></div>`).join('')}<div><b>客人付 $${paid}</b></div></div>
+    <p class="big">找零盤：<b id="sum">$0</b></p><div class="grid3" id="money">${[500,100,50,10,5].map(v=>`<button data-m="${v}">＋$${v}</button>`).join('')}<button id="clear">清空</button></div><button id="pay" class="primary wide" data-change="${change}">交給客人</button>`;
+    const sum=()=>given.reduce((a,b)=>a+b,0),show=()=>{el.querySelector('#sum').textContent='$'+sum()};
+    el.querySelectorAll('[data-m]').forEach(b=>b.onclick=()=>{given.push(+b.dataset.m);show()});
+    el.querySelector('#clear').onclick=()=>{given=[];show()};
+    el.querySelector('#pay').onclick=()=>{
+      if(sum()!==change){say(sum()<change?'客人：好像少找了喔？':'客人：你多找給我了！');return}
+      if(++r===3){win();return}say('結帳正確，謝謝光臨！下一位客人');el.querySelectorAll('button').forEach(x=>x.disabled=true);wait(900).then(()=>{if(el.isConnected)draw()});
+    };
+  };
+  draw();
  },
+ /* 應用日語：翻牌配對 */
  japan(el,say,win){
-  const P=[['おはよう','早安'],['ありがとう','謝謝'],['こんばんは','晚安（見面時）'],['いただきます','我要開動了']];
-  el.innerHTML=`<div class="grid2"><div style="display:grid;gap:10px">${shuffle(P.map((p,i)=>`<button lang="ja" data-j="${i}">${p[0]}</button>`)).join('')}</div><div style="display:grid;gap:10px">${shuffle(P.map((p,i)=>`<button data-z="${i}">${p[1]}</button>`)).join('')}</div></div>`;
-  let pick=null,n=0;
-  el.querySelectorAll('[data-j]').forEach(b=>b.onclick=()=>{el.querySelectorAll('[data-j]').forEach(o=>o.className='');b.className='primary';pick=b;say('右邊哪個是它的意思？')});
-  el.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{
-    if(!pick){say('先點左邊的日語');return}
-    if(pick.dataset.j!==b.dataset.z){say('ちがう～不是這個喔');return}
-    pick.disabled=b.disabled=true;pick=null;say('正解！');if(++n===P.length)win();
-  });
+  const ALL=[['おはよう','ohayou','早安'],['ありがとう','arigatou','謝謝'],['こんばんは','konbanwa','晚上好'],['いただきます','itadakimasu','我要開動了'],['ねこ','neko','貓'],['うみ','umi','海'],['やま','yama','山'],['がっこう','gakkou','學校'],['ともだち','tomodachi','朋友'],['おいしい','oishii','好吃'],['さようなら','sayounara','再見'],['すみません','sumimasen','不好意思']];
+  const pool=shuffle(ALL);let r=0,used=0;
+  const draw=()=>{
+    const n=3+r,set=pool.slice(used,used+=n);let open=[],done=0;
+    el.innerHTML=head(r,`翻出 ${n} 組日語和中文`)+`<div class="flips">${shuffle(set.flatMap((w,k)=>[`<button class="flip" data-k="${k}" data-face="<span lang='ja'>${w[0]}</span><small>${w[1]}</small>">？</button>`,`<button class="flip" data-k="${k}" data-face="${w[2]}">？</button>`])).join('')}</div>`;
+    el.querySelectorAll('.flip').forEach(b=>b.onclick=async()=>{
+      if(open.length===2||open.includes(b)||b.classList.contains('hit'))return;
+      b.innerHTML=b.dataset.face;b.classList.add('open');open.push(b);
+      if(open.length<2)return;
+      const [x,y]=open;
+      if(x.dataset.k===y.dataset.k){x.classList.add('hit');y.classList.add('hit');open=[];beep([880,1100]);say('正解！');
+        if(++done===n){if(++r===3){win();return}say('全部配對！下一回合');await wait(800);if(el.isConnected)draw()}}
+      else{say('ちがう～記住位置喔');await wait(900);[x,y].forEach(c=>{c.textContent='？';c.classList.remove('open')});open=[]}
+    });
+  };
+  draw();
  },
+ /* 觀光餐飲：抓時機倒出剛好的分量 */
  drink(el,say,win){
-  const steps=[['加冰塊','#bfe6ff'],['倒果糖','#ffd36b'],['倒紅茶','#b4552d'],['加鮮奶','#fff3d6']];
-  el.innerHTML=`<p style="text-align:center">冰奶茶做法：冰塊 → 果糖 → 紅茶 → 鮮奶</p><div id="cup" style="width:110px;height:132px;margin:10px auto;border:4px solid #1f2547;border-top:0;display:flex;flex-direction:column-reverse;background:#fff"></div><div class="grid2">${shuffle(steps.map((s,i)=>`<button data-i="${i}">${s[0]}</button>`)).join('')}</div>`;
-  let n=0;const cup=el.querySelector('#cup');
-  el.querySelectorAll('button').forEach(b=>b.onclick=()=>{
-    const i=+b.dataset.i;if(i!==n){say('順序不對，看一下做法～');return}
-    cup.insertAdjacentHTML('beforeend',`<div style="height:32px;background:${steps[i][1]}"></div>`);b.disabled=true;say(steps[i][0]+'完成');
-    if(++n===4)win();
-  });
+  const CUPS=[['冰紅茶',[['果糖','#ffd36b',20],['紅茶','#b4552d',60]]],['鮮奶茶',[['紅茶','#b4552d',50],['鮮奶','#fff3d6',30]]],['漸層特調',[['果糖','#ffd36b',15],['葡萄汁','#8c4fb0',35],['氣泡水','#bfe6ff',35]]]];
+  let r=0;
+  const draw=()=>{
+    const [name,steps]=CUPS[r];let k=0,base=0,level=0,timer=0;
+    el.innerHTML=head(r,`客人點了「${name}」`)+`<p class="big" id="order"></p><div class="glass"><div id="liquid"></div><i id="line"></i></div><button id="pour" class="primary wide">開始倒</button>`;
+    const liquid=el.querySelector('#liquid'),line=el.querySelector('#line'),btn=el.querySelector('#pour');
+    const aim=()=>{const s=steps[k];el.querySelector('#order').textContent=`倒「${s[0]}」到紅線`;line.style.bottom=(base+s[2])+'%';btn.dataset.target=base+s[2]};
+    const layer=()=>{const e=document.createElement('div');e.style.background=steps[k][1];liquid.appendChild(e);return e};
+    let cur;aim();
+    const stop=()=>{
+      clearInterval(timer);timer=0;const t=base+steps[k][2];
+      if(Math.abs(level-t)>6){say(level<t?'太少了，重倒一次':'倒太滿了，重倒一次');cur.remove();level=base;btn.textContent='開始倒';return}
+      beep([880]);base=level;
+      if(++k<steps.length){say('分量剛好！');aim();btn.textContent='開始倒';return}
+      if(++r===3){btn.disabled=true;win();return}
+      say(`「${name}」完成！下一位客人`);btn.disabled=true;wait(1000).then(()=>{if(el.isConnected)draw()});
+    };
+    btn.onclick=()=>{
+      if(timer){stop();return}
+      cur=layer();btn.textContent='停！';say('');
+      timer=setInterval(()=>{
+        if(!el.isConnected){clearInterval(timer);return}
+        level+=1;btn.dataset.level=level;cur.style.height=(level-base)*1.64+'px';
+        if(level>=100)stop();
+      },45-r*7);
+    };
+  };
+  draw();
  }
 };
 
