@@ -242,7 +242,7 @@ const bg=$('#bg'),bgx=bg.getContext('2d');
 const walkers=[0,1,2,3,1,0].map((h,i)=>({h,p:i*0.17,v:(i%2?-1:1)*(3+i%3)}));
 const RED='#a8403a',DARKRED='#7e2b2b',WHITE='#f3eee2',GLASS='#6f9fb8';
 /* 校舍：依學校正面照繪製，左右對稱、4 層樓；中央主樓最高，屋頂正中放校徽 */
-const GROUND=252,CREST_BOX={w:22,h:18,y:70};
+const GROUND=242,CREST_BOX={w:22,h:18,y:70};
 /* 像素橢圓 */
 function oval(g,cx,y,w,h,c){for(let r=0;r<h;r++){const d=(r+.5-h/2)/(h/2),half=Math.round(w/2*Math.sqrt(1-d*d));rect(g,cx-half,y+r,half*2,1,c)}}
 const ROWS=[94,114,134,154];
@@ -268,9 +268,9 @@ function block(g,x,w,roofY,roofH,bayW){
 /* 左側的大山 */
 function mountain(g,W){
   for(let x=0;x<W;x+=3){
-    const near=Math.max(0,156-Math.abs(x-W*.22)*.8)+6*Math.sin(x/11)+3*Math.sin(x/5),far=40+14*Math.sin(x/41+1)+6*Math.sin(x/13);
-    rect(g,x,188-far,3,far,'#6f9f9a');
-    if(near>0){rect(g,x,188-near,3,near,'#35704f');rect(g,x,188-near*.62+4*Math.sin(x/7),3,3,'#48875c');rect(g,x,188-near*.34+3*Math.sin(x/4),3,3,'#2b5e43')}
+    const near=Math.max(0,120-Math.abs(x-W*.08)*.55)+6*Math.sin(x/11)+3*Math.sin(x/5),far=40+14*Math.sin(x/41+1)+6*Math.sin(x/13);
+    rect(g,x,178-far,3,far,'#6f9f9a');
+    if(near>30){rect(g,x,178-near,3,near,'#35704f');rect(g,x,178-near*.62+4*Math.sin(x/7),3,3,'#48875c');rect(g,x,178-near*.34+3*Math.sin(x/4),3,3,'#2b5e43')}
   }
 }
 function school(g,cx){
@@ -307,18 +307,20 @@ function frontWall(g,W,cx){
 }
 function street(g,W,H){
   const y0=GROUND,mid=Math.round(W/2);
-  rect(g,0,y0,W,4,'#c9b8b0');rect(g,0,y0+4,W,H-y0-4,'#7b808a');rect(g,0,y0+4,W,1,'#d8d8d8');
+  /* 粉色人行道磚 */
+  rect(g,0,y0,W,20,'#d9b3a4');for(let y=0;y<20;y+=6)for(let x=0;x<W;x+=6)if((x/6+y/6)%2<1)rect(g,x,y0+y,6,Math.min(6,20-y),'#c99a8d');
+  rect(g,0,y0+20,W,3,'#a9a9a9');rect(g,0,y0+23,W,H-y0-23,'#7b808a');rect(g,0,y0+24,W,1,'#c65a52');
   /* 校門前的黃色網狀線 */
-  const top=y0+8;
-  for(let y=top;y<H-2;y++){
+  const top=y0+27;
+  for(let y=top;y<H-1;y++){
     const half=50+Math.round((y-top)*1.5);
     for(let x=mid-half;x<mid+half;x++){
       const u=x-mid+4000;
-      if(y===top||y===H-3||x<mid-half+2||x>=mid+half-2||(u+y*2)%26<2||(u-y*2+4000)%26<2)rect(g,x,y,1,1,'#f2c14e');
+      if(y===top||y===H-2||x<mid-half+2||x>=mid+half-2||(u+y*2)%26<2||(u-y*2+4000)%26<2)rect(g,x,y,1,1,'#f2c14e');
     }
   }
   /* 左右兩側的斑馬線 */
-  for(let i=0;i<5;i++){const w=22+i*3,o=112+i*9,y=y0+8+i*6;rect(g,mid-o-w,y,w,3,'#eceae4');rect(g,mid+o,y,w,3,'#eceae4')}
+  for(let i=0;i<4;i++){const w=22+i*3,o=98+i*9,y=y0+27+i*5;rect(g,mid-o-w,y,w,3,'#eceae4');rect(g,mid+o,y,w,3,'#eceae4')}
 }
 function streetTree(g,x,y){
   rect(g,x-2,y,5,188-y,'#6b4a35');
@@ -341,7 +343,7 @@ function scene(t){
   mountain(g,W);school(g,cx);frontWall(g,W,cx);
   if(W>300){streetTree(g,cx-170,158);streetTree(g,cx+170,158);trafficLight(g,cx+150)}
   g.restore();street(g,W,H);placeCrest(W,H);
-  walkers.forEach((w,i)=>{const x=(((w.p*W+t*w.v/250)%(W+20))+W+20)%(W+20)-16;sprite(g,x|0,GROUND-6+(i%3)*4,HEROES[w.h],(t/240|0)%2)});
+  walkers.forEach((w,i)=>{const x=(((w.p*W+t*w.v/250)%(W+20))+W+20)%(W+20)-16;sprite(g,x|0,GROUND-17+(i%3)*4,HEROES[w.h],(t/240|0)%2)});
 }
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(still){scene(0);addEventListener('resize',()=>scene(0))}
