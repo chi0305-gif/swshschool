@@ -96,7 +96,11 @@ p{font-size:15px}
 .tag{position:fixed;bottom:10px;z-index:2;background:rgba(31,37,71,.9);color:#fff;border-radius:8px;padding:4px 12px;font-size:13px}
 #count{left:10px}#school{right:10px}
 .crest{display:block;background:#fff;border:4px solid var(--ink);border-radius:14px;box-shadow:0 5px 0 var(--ink);padding:5px 8px}
-#homecrest{width:clamp(88px,11vw,112px);margin:-4px auto 10px}
+#emblem{position:fixed;z-index:0;object-fit:contain;padding:2px}
+.duo{justify-content:space-between;width:100%}
+.duo .hcard{width:188px}
+#stage.home{display:flex;flex-direction:column;max-width:1100px}
+@media(max-width:600px){#stage.home{min-height:calc(100vh - 66px);min-height:calc(100dvh - 66px);padding-bottom:18px}#stage.home .duo{margin-top:auto}.duo .hcard{width:47%}#stage.home .hcard>canvas{height:80px;object-fit:cover;object-position:50% 30%}}
 .minicrest{width:58px;flex:none;border-width:3px;box-shadow:none;padding:2px 4px;border-radius:8px}
 .title-row{display:flex;gap:10px;align-items:center}
 [hidden]{display:none!important}
@@ -105,6 +109,7 @@ p{font-size:15px}
 </head>
 <body>
 <canvas id="bg" aria-hidden="true"></canvas>
+<img id="emblem" alt="四維高中校徽">
 <div id="top">
   <button id="who" hidden aria-label="更換嚮導"><canvas></canvas><span></span> ✎</button>
   <button id="home" hidden aria-label="回首頁">🏠</button>
@@ -232,6 +237,7 @@ function room(cv,id,done,w=96){
   prop(g,id);rect(g,7,35,6,9,'#c9685a');rect(g,6,28,8,8,'#2f8f4e');g.restore();
   if(done){rect(g,w-16,3,13,13,K);rect(g,w-15,4,11,11,'#ffd54a');[[0,3],[1,4],[2,5],[3,4],[4,3],[5,2],[6,1]].forEach(([x,y])=>rect(g,w-13+x,5+y,1,3,K))}
 }
+$('#emblem').src=crest.src;
 /* 全畫面背景：參考四維高中校門口街景畫成的像素風 */
 const bg=$('#bg'),bgx=bg.getContext('2d');
 const walkers=[0,1,2,3,1,0].map((h,i)=>({h,p:i*0.17,v:(i%2?-1:1)*(3+i%3)}));
@@ -244,64 +250,65 @@ function mountain(g,W){
   }
 }
 /* 一段校舍：紅色樓身、白色樓層線、成排窗戶和冷氣 */
+/* 寬度取 20n+3，窗戶左右留白才會相等 */
 function wing(g,x,y,w,floors){
   const h=floors*19+6;
   rect(g,x-1,y-9,w+2,h+9,K);rect(g,x,y,w,h,RED);
   rect(g,x-3,y-10,w+6,9,DARKRED);for(let i=x-2;i<x+w+2;i+=4)rect(g,i,y-8,2,5,RED);rect(g,x-3,y-2,w+6,2,WHITE);
   for(let f=0;f<floors;f++){
     const fy=y+4+f*19;rect(g,x,fy+14,w,3,WHITE);
-    for(let wx=x+4;wx+16<=x+w;wx+=20){
+    const n=(w-3)/20;for(let c=0;c<n;c++){const wx=x+4+c*20;
       rect(g,wx,fy,15,12,WHITE);rect(g,wx+1,fy+1,6,10,GLASS);rect(g,wx+8,fy+1,6,10,GLASS);rect(g,wx+1,fy+5,13,1,WHITE);
-      if((wx+f*7)%3===0)rect(g,wx+4,fy+12,7,4,'#cfd3d6');
+      if((Math.min(c,n-1-c)+f)%3===1)rect(g,wx+4,fy+12,7,4,'#cfd3d6');
     }
     for(let px=x+1;px<x+w;px+=40)rect(g,px,fy-4,2,19,DARKRED);
   }
 }
 function banner(g,x,y,h){rect(g,x,y,8,h,K);rect(g,x+1,y+1,6,h-2,'#d9362f');rect(g,x+2,y+3,4,4,'#ffd54a');for(let i=y+10;i<y+h-4;i+=4)rect(g,x+3,i,2,2,'#ffe9e2')}
+/* 校舍：4 層樓、左右對稱；最上方黃框放校徽 */
+const GROUND=204,CREST_BOX={w:38,h:31,y:60};
 function school(g,cx){
-  wing(g,cx-128,104,100,4);                 /* 左棟 */
-  wing(g,cx+30,86,150,5);                   /* 右棟 */
-  wing(g,cx-32,75,64,5);                    /* 中央樓塔 */
-  rect(g,cx-22,58,44,9,DARKRED);rect(g,cx-25,65,50,2,WHITE);
-  rect(g,cx-7,54,14,14,K);rect(g,cx-6,55,12,12,'#f2c14e');rect(g,cx-3,58,6,6,WHITE);rect(g,cx-1,59,2,4,RED);
-  [58,82,106].forEach(o=>banner(g,cx+o,104,56));
-  /* 川堂入口與樓名匾 */
-  rect(g,cx-30,152,60,26,'#4a2a2e');[cx-27,cx-9,cx+9,cx+24].forEach(x=>rect(g,x,152,4,26,WHITE));
-  rect(g,cx-34,143,68,11,K);rect(g,cx-33,144,66,9,WHITE);for(let i=0;i<3;i++){rect(g,cx-20+i*16,146,7,5,DARKRED)}
+  wing(g,cx-154,90,123,4);wing(g,cx+32,90,123,4);     /* 左右兩棟 */
+  wing(g,cx-31,90,63,4);                               /* 中央樓塔 */
+  rect(g,cx-155,172,311,16,K);rect(g,cx-154,172,309,16,DARKRED); /* 基座 */
+  const {w,h,y}=CREST_BOX,x=cx-w/2+.5|0;
+  rect(g,x-9,y+17,w+18,h-17,K);rect(g,x-8,y+18,w+16,h-18,DARKRED);
+  rect(g,x-1,y-1,w+2,h+2,K);rect(g,x,y,w,h,'#f2c14e');rect(g,x+2,y+2,w-4,h-4,'#fff');
+  [44,88].forEach(o=>{banner(g,cx-o-7,112,50);banner(g,cx+o,112,50)});
+  /* 川堂入口與校名匾 */
+  rect(g,cx-30,164,61,23,'#4a2a2e');[-27,-9,6,24].forEach(o=>rect(g,cx+o,164,4,23,WHITE));
+  rect(g,cx-31,149,63,16,K);rect(g,cx-30,150,61,14,WHITE);g.drawImage(signText,cx-25,150);
 }
 function pillar(g,x,y,h){rect(g,x-1,y-1,14,h+1,K);rect(g,x,y,12,h,RED);for(let i=y+4;i<y+h;i+=5)rect(g,x,i,12,1,DARKRED);rect(g,x-2,y-4,16,4,'#c9685a')}
 /* 把文字轉成不帶模糊邊的像素字 */
 const signText=(()=>{const c=document.createElement('canvas');c.width=52;c.height=14;const g=c.getContext('2d');g.fillStyle=K;g.font='bold 12px sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('四維高中',26,8);
   const d=g.getImageData(0,0,52,14);for(let i=3;i<d.data.length;i+=4)d.data[i]=d.data[i]>110?255:0;g.putImageData(d,0,0);return c})();
 function frontWall(g,W,cx){
-  rect(g,cx-32,176,60,12,'#a7a29c');
-  for(let x=-4;x<W;x+=6){
-    if(x>cx-32&&x<cx+26)continue; /* 校門與校名牆 */
-    rect(g,x,166+(x%4?1:0),7,12,'#3d7d3a');rect(g,x+1,168,4,3,'#62a24c');
-  }
-  [[0,cx-30],[cx+26,W]].forEach(([a,b])=>{rect(g,a,177,b-a,11,'#b4574a');rect(g,a,181,b-a,5,'#e8e2d6');for(let x=a+3;x<b;x+=7)rect(g,x,181,1,5,'#b9b2a4')});
-  for(let x=cx+70;x<W;x+=62)pillar(g,x,164,24);
-  /* 校名牆：放在角色卡左側，才不會被遮住 */
-  if(W>=190){const sx=Math.max(4,cx-130);rect(g,sx,163,58,25,K);rect(g,sx+1,164,56,23,WHITE);rect(g,sx+1,180,56,7,'#b4574a');g.drawImage(signText,sx+3,165)}
-  pillar(g,cx-30,158,30);pillar(g,cx+14,158,30);
-  if(W<190){rect(g,cx-34,139,68,17,K);rect(g,cx-33,140,66,15,WHITE);g.drawImage(signText,cx-26,140)} /* 直式手機：校名改掛在門匾 */
-  for(let x=cx-17;x<cx+13;x+=4)rect(g,x,172,1,16,'#59616b');rect(g,cx-18,174,32,2,'#59616b');
+  rect(g,cx-32,176,64,12,'#a7a29c');
+  for(let o=33;o<W/2+8;o+=6)[cx-o-6,cx+o].forEach(x=>{rect(g,x,166,7,12,'#3d7d3a');rect(g,x+1,168,4,3,'#62a24c')});
+  [[0,cx-31],[cx+31,W]].forEach(([a,b])=>{rect(g,a,177,b-a,11,'#b4574a');rect(g,a,181,b-a,5,'#e8e2d6')});
+  for(let o=33;o<W/2;o+=7){rect(g,cx-o,181,1,5,'#b9b2a4');rect(g,cx+o,181,1,5,'#b9b2a4')}
+  for(let o=88;o<W/2;o+=58){pillar(g,cx-o-12,164,24);pillar(g,cx+o,164,24)}
+  pillar(g,cx-44,158,30);pillar(g,cx+32,158,30);
+  for(let o=2;o<31;o+=4)[cx-o,cx+o].forEach(x=>rect(g,x,172,1,16,'#59616b'));rect(g,cx-30,174,61,2,'#59616b');
 }
 function street(g,W,H){
-  rect(g,0,188,W,24,'#d9b3a4');for(let y=188;y<212;y+=6)for(let x=0;x<W;x+=6)if((x/6+(y-188)/6)%2<1)rect(g,x,y,6,6,'#c99a8d');
-  rect(g,0,212,W,3,'#8d8d8d');rect(g,0,215,W,H-215,'#646a74');rect(g,0,217,W,1,'#c65a52');
-  const cx=Math.round(W/2),mid=cx-2;
-  for(let x=(mid+40)%34;x<W;x+=34)if(x+18<mid-44||x>mid+44)rect(g,x,229,18,2,'#f2c14e');
-  /* 正對校門的斑馬線：橫條由遠到近漸寬 */
-  [[219,3,26],[225,4,31],[232,5,37]].forEach(([y,h,half])=>{for(let r=0;r<h;r++)rect(g,mid-half-r,y+r,(half+r)*2,1,'#e8e8e4')});
+  const y0=GROUND;
+  rect(g,0,y0,W,17,'#d9b3a4');for(let y=0;y<17;y+=6)for(let x=0;x<W;x+=6)if((x/6+y/6)%2<1)rect(g,x,y0+y,6,Math.min(6,17-y),'#c99a8d');
+  rect(g,0,y0+17,W,3,'#8d8d8d');rect(g,0,y0+20,W,H-y0-20,'#646a74');rect(g,0,y0+21,W,1,'#c65a52');
+  const mid=Math.round(W/2);
+  for(let o=52;o<W/2+18;o+=34){rect(g,mid-o-18,y0+28,18,2,'#f2c14e');rect(g,mid+o,y0+28,18,2,'#f2c14e')}
+  [[23,3,26],[28,3,32],[33,3,39]].forEach(([y,h,half])=>{for(let r=0;r<h;r++)rect(g,mid-half-r,y0+y+r,(half+r)*2,1,'#e8e8e4')});
 }
 function streetTree(g,x,y){
-  rect(g,x-3,y,7,206-y,'#6b4a35');rect(g,x-11,y-2,9,4,'#6b4a35');rect(g,x+2,y-8,10,4,'#6b4a35');
-  [[-30,-24,34,22],[-6,-36,36,28],[10,-18,28,20],[-18,-8,30,14],[-2,-44,22,12]].forEach(([a,b,w,h])=>{rect(g,x+a,y+b,w,h,'#2f7a3f');rect(g,x+a+4,y+b+3,w/3,5,'#56a552');rect(g,x+a+w/2,y+b+h-8,w/3,4,'#24602f')});
+  rect(g,x-3,y,7,206-y,'#6b4a35');
+  [[-15,-22,30,24],[-22,-12,44,16],[-9,-30,18,10]].forEach(([a,b,w,h])=>{rect(g,x+a,y+b,w,h,'#2f7a3f');rect(g,x+a+4,y+b+3,w/3,5,'#56a552')});
 }
-function trafficLight(g,x){
-  rect(g,x,112,3,96,'#59616b');rect(g,x-26,113,29,2,'#59616b');rect(g,x-46,109,22,9,K);['#e8604c','#7a6a2a','#2c5c46'].forEach((c,i)=>rect(g,x-44+i*7,111,5,5,c));
-  rect(g,x-2,188,7,4,K);for(let y=192;y<206;y+=4){rect(g,x-2,y,7,2,'#f2c14e');rect(g,x-2,y+2,7,2,K)}
+const emblem=$('#emblem');let placed='';
+function placeCrest(W,H){
+  const key=innerWidth+'x'+innerHeight;if(key===placed)return;placed=key;
+  const k=Math.max(innerWidth/W,innerHeight/H),ox=(innerWidth-W*k)/2,oy=(innerHeight-H*k)/2,{w,h,y}=CREST_BOX,x=(Math.round(W/2)-w/2+.5)|0,top=y+GROUND-188;
+  Object.assign(emblem.style,{left:ox+(x+2)*k+'px',top:oy+(top+2)*k+'px',width:(w-4)*k+'px',height:(h-4)*k+'px'});
 }
 function scene(t){
   const H=240,W=Math.max(110,Math.round(H*innerWidth/innerHeight)),cx=Math.round(W/2);
@@ -309,10 +316,11 @@ function scene(t){
   const g=bgx;
   rect(g,0,0,W,H,'#69b6ef');rect(g,0,60,W,60,'#93cdf3');rect(g,0,120,W,60,'#bfe2f6');
   for(let i=0;i<5;i++)cloud(g,((i*83+t/900)%(W+60))-40,12+(i*31)%58);
-  mountain(g,W);school(g,cx);frontWall(g,W,cx);street(g,W,H);
-  streetTree(g,Math.round(Math.max(W*.86,cx+70)),150);
-  if(W>300)trafficLight(g,Math.min(52,Math.round(W*.13)));
-  walkers.forEach((w,i)=>{const x=(((w.p*W+t*w.v/250)%(W+20))+W+20)%(W+20)-16;sprite(g,x|0,187+(i%3)*4,HEROES[w.h],(t/240|0)%2)});
+  g.save();g.translate(0,GROUND-188);
+  mountain(g,W);school(g,cx);frontWall(g,W,cx);
+  if(W>300){streetTree(g,cx-172,160);streetTree(g,cx+172,160)}
+  g.restore();street(g,W,H);placeCrest(W,H);
+  walkers.forEach((w,i)=>{const x=(((w.p*W+t*w.v/250)%(W+20))+W+20)%(W+20)-16;sprite(g,x|0,GROUND-6+(i%3)*4,HEROES[w.h],(t/240|0)%2)});
 }
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(still){scene(0);addEventListener('resize',()=>scene(0))}
@@ -328,7 +336,7 @@ document.addEventListener('click',e=>{if(e.target.closest('button'))beep([520])}
 
 /* ───── 畫面 ───── */
 function chrome(view){
-  state.view=view;const n=Object.keys(state.done).length,inGame=view!=='title';
+  state.view=view;stage.classList.toggle('home',view==='title');const n=Object.keys(state.done).length,inGame=view!=='title';
   $('#who').hidden=$('#home').hidden=!inGame;
   if(inGame){portrait(state.hero,$('#who canvas'));$('#who span').textContent=HEROES[state.hero].name}
   $('#count').textContent=`🎖 徽章 ${n} / 6`;scrollTo(0,0);
@@ -336,7 +344,7 @@ function chrome(view){
 const chosen=[0,1];
 function title(){
   chrome('title');if(state.hero===2)chosen[0]=2;if(state.hero===3)chosen[1]=3;
-  stage.innerHTML=`<img class="crest" id="homecrest" src="${crest.src}" alt="四維高中校徽"><h1 class="logo"><span>四維學程</span> <span>探險隊！</span></h1>
+  stage.innerHTML=`<h1 class="logo"><span>四維學程</span> <span>探險隊！</span></h1>
   <div class="ribbon">◆ 選擇你的嚮導 ◆</div>
   <div class="duo">${[[0,2],[1,3]].map((ids,k)=>`<div class="hcard"><canvas></canvas><div class="thumbs">${ids.map(i=>`<button data-k="${k}" data-i="${i}" aria-pressed="${chosen[k]===i}">${HEROES[i].name}</button>`).join('')}</div><button class="start" data-go="${k}"></button></div>`).join('')}</div>`;
   const cards=[...stage.querySelectorAll('.hcard')];
