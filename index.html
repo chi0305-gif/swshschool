@@ -285,8 +285,10 @@ function frontWall(g,W,cx){
 function street(g,W,H){
   rect(g,0,188,W,24,'#d9b3a4');for(let y=188;y<212;y+=6)for(let x=0;x<W;x+=6)if((x/6+(y-188)/6)%2<1)rect(g,x,y,6,6,'#c99a8d');
   rect(g,0,212,W,3,'#8d8d8d');rect(g,0,215,W,H-215,'#646a74');rect(g,0,217,W,1,'#c65a52');
-  for(let x=Math.round(W*.04);x<W*.45;x+=17){rect(g,x+6,221,10,3,'#e8e8e4');rect(g,x+3,224,10,6,'#e8e8e4');rect(g,x,230,10,10,'#e8e8e4')}
-  for(let x=W*.55;x<W;x+=34)rect(g,x,229,18,2,'#f2c14e');
+  const cx=Math.round(W/2),mid=cx-2;
+  for(let x=(mid+40)%34;x<W;x+=34)if(x+18<mid-44||x>mid+44)rect(g,x,229,18,2,'#f2c14e');
+  /* 正對校門的斑馬線：橫條由遠到近漸寬 */
+  [[219,3,26],[225,4,31],[232,5,37]].forEach(([y,h,half])=>{for(let r=0;r<h;r++)rect(g,mid-half-r,y+r,(half+r)*2,1,'#e8e8e4')});
 }
 function streetTree(g,x,y){
   rect(g,x-3,y,7,206-y,'#6b4a35');rect(g,x-11,y-2,9,4,'#6b4a35');rect(g,x+2,y-8,10,4,'#6b4a35');
