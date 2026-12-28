@@ -263,7 +263,7 @@ function school(g,cx){
   wing(g,cx+30,86,150,5);                   /* 右棟 */
   wing(g,cx-32,75,64,5);                    /* 中央樓塔 */
   rect(g,cx-22,58,44,9,DARKRED);rect(g,cx-25,65,50,2,WHITE);
-  rect(g,cx-14,46,28,23,K);rect(g,cx-13,47,26,21,'#fff');if(crest.complete){g.imageSmoothingEnabled=true;g.drawImage(crest,cx-12,48,24,19);g.imageSmoothingEnabled=false}
+  rect(g,cx-7,54,14,14,K);rect(g,cx-6,55,12,12,'#f2c14e');rect(g,cx-3,58,6,6,WHITE);rect(g,cx-1,59,2,4,RED);
   [58,82,106].forEach(o=>banner(g,cx+o,104,56));
   /* 川堂入口與樓名匾 */
   rect(g,cx-30,152,60,26,'#4a2a2e');[cx-27,cx-9,cx+9,cx+24].forEach(x=>rect(g,x,152,4,26,WHITE));
@@ -316,7 +316,7 @@ function scene(t){
   walkers.forEach((w,i)=>{const x=(((w.p*W+t*w.v/250)%(W+20))+W+20)%(W+20)-16;sprite(g,x|0,187+(i%3)*4,HEROES[w.h],(t/240|0)%2)});
 }
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
-if(still){crest.addEventListener('load',()=>scene(0));scene(0);addEventListener('resize',()=>scene(0))}
+if(still){scene(0);addEventListener('resize',()=>scene(0))}
 else{let last=0;(function loop(t){if(t-last>90){last=t;scene(t)}requestAnimationFrame(loop)})(100)}
 
 /* ───── 音效 ───── */
