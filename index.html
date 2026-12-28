@@ -276,9 +276,10 @@ function frontWall(g,W,cx){
   [[0,cx-92],[cx+26,W]].forEach(([a,b])=>{rect(g,a,177,b-a,11,'#b4574a');rect(g,a,181,b-a,5,'#e8e2d6');for(let x=a+3;x<b;x+=7)rect(g,x,181,1,5,'#b9b2a4')});
   for(let x=cx+70;x<W;x+=62)pillar(g,x,164,24);
   /* 校名牆 */
-  rect(g,cx-91,163,58,25,K);rect(g,cx-90,164,56,23,WHITE);rect(g,cx-90,180,56,7,'#b4574a');
-  g.drawImage(signText,cx-88,165);
+  if(W>=190){rect(g,cx-91,163,58,25,K);rect(g,cx-90,164,56,23,WHITE);rect(g,cx-90,180,56,7,'#b4574a');
+  g.drawImage(signText,cx-88,165)}
   pillar(g,cx-30,158,30);pillar(g,cx+14,158,30);
+  if(W<190){rect(g,cx-34,139,68,17,K);rect(g,cx-33,140,66,15,WHITE);g.drawImage(signText,cx-26,140)} /* 直式手機：校名改掛在門匾 */
   for(let x=cx-17;x<cx+13;x+=4)rect(g,x,172,1,16,'#59616b');rect(g,cx-18,174,32,2,'#59616b');
 }
 function street(g,W,H){
@@ -302,7 +303,7 @@ function scene(t){
   rect(g,0,0,W,H,'#69b6ef');rect(g,0,60,W,60,'#93cdf3');rect(g,0,120,W,60,'#bfe2f6');
   for(let i=0;i<5;i++)cloud(g,((i*83+t/900)%(W+60))-40,12+(i*31)%58);
   mountain(g,W);school(g,cx);frontWall(g,W,cx);street(g,W,H);
-  streetTree(g,Math.round(Math.max(W*.86,cx+52)),150);
+  streetTree(g,Math.round(Math.max(W*.86,cx+70)),150);
   if(W>240)trafficLight(g,Math.round(W*.2));
   walkers.forEach((w,i)=>{const x=(((w.p*W+t*w.v/250)%(W+20))+W+20)%(W+20)-16;sprite(g,x|0,187+(i%3)*4,HEROES[w.h],(t/240|0)%2)});
 }
