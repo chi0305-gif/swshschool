@@ -242,7 +242,9 @@ const bg=$('#bg'),bgx=bg.getContext('2d');
 const walkers=[0,1,2,3,1,0].map((h,i)=>({h,p:i*0.17,v:(i%2?-1:1)*(3+i%3)}));
 const RED='#a8403a',DARKRED='#7e2b2b',WHITE='#f3eee2',GLASS='#6f9fb8';
 /* 校舍：依學校正面照繪製，左右對稱、4 層樓；中央主樓最高，屋頂正中放校徽 */
-const GROUND=204,CREST_BOX={w:24,h:20,y:70};
+const GROUND=252,CREST_BOX={w:22,h:18,y:70};
+/* 像素橢圓 */
+function oval(g,cx,y,w,h,c){for(let r=0;r<h;r++){const d=(r+.5-h/2)/(h/2),half=Math.round(w/2*Math.sqrt(1-d*d));rect(g,cx-half,y+r,half*2,1,c)}}
 const ROWS=[94,114,134,154];
 function bay(g,x,w,rows,ac){
   rows.forEach((y,f)=>{
@@ -263,6 +265,14 @@ function block(g,x,w,roofY,roofH,bayW){
   for(let i=x-2;i<x+w+2;i+=4)rect(g,i,roofY+1,1,roofH-3,RED);
   rect(g,x-3,wall-2,w+6,2,WHITE);
 }
+/* 左側的大山 */
+function mountain(g,W){
+  for(let x=0;x<W;x+=3){
+    const near=Math.max(0,156-Math.abs(x-W*.22)*.8)+6*Math.sin(x/11)+3*Math.sin(x/5),far=40+14*Math.sin(x/41+1)+6*Math.sin(x/13);
+    rect(g,x,188-far,3,far,'#6f9f9a');
+    if(near>0){rect(g,x,188-near,3,near,'#35704f');rect(g,x,188-near*.62+4*Math.sin(x/7),3,3,'#48875c');rect(g,x,188-near*.34+3*Math.sin(x/4),3,3,'#2b5e43')}
+  }
+}
 function school(g,cx){
   const mir=(o,w,fn)=>{fn(cx-o-w);fn(cx+o)};
   mir(62,106,x=>block(g,x,106,84,9,21));                 /* 兩側長翼 */
@@ -270,8 +280,8 @@ function school(g,cx){
   mir(44,18,x=>{block(g,x,18,78,12,18);bay(g,x,18,ROWS,false)});   /* 階梯轉折 */
   block(g,cx-44,88,68,23,22);                            /* 中央主樓 */
   for(let i=0;i<4;i++)bay(g,cx-44+i*22,22,ROWS.slice(0,3),i===1||i===2);
-  const {w,h,y}=CREST_BOX,x=cx-w/2|0;
-  rect(g,x-1,y-1,w+2,h+2,K);rect(g,x,y,w,h,'#f2c14e');rect(g,x+1,y+1,w-2,h-2,'#ffe9a8');
+  const {w,h,y}=CREST_BOX;
+  oval(g,cx,y-1,w+2,h+2,K);oval(g,cx,y,w,h,'#f2c14e');oval(g,cx,y+2,w-4,h-4,'#ffe9a8');
   /* 川堂：門匾、穿堂看得到後面的光 */
   rect(g,cx-36,148,72,11,K);rect(g,cx-35,149,70,9,'#d9cfc6');for(let i=-1;i<2;i++)rect(g,cx-3+i*20,151,6,5,DARKRED);
   rect(g,cx-33,159,66,29,'#3b2a30');rect(g,cx-18,168,36,20,'#bfe2f6');rect(g,cx-18,180,36,8,'#8f9a8a');
@@ -293,7 +303,7 @@ function frontWall(g,W,cx){
     rect(g,cx-115,160,73,28,K);rect(g,cx-114,161,71,14,WHITE);g.drawImage(signLong,cx-113,161);
     rect(g,cx-114,175,71,5,'#c2423c');for(let x=cx-110;x<cx-48;x+=5)rect(g,x,177,3,1,'#ffe9e2');
     rect(g,cx-114,180,71,8,'#b4574a');rect(g,cx-49,182,4,4,'#ffd54a');
-  }else{rect(g,cx-27,146,54,15,K);rect(g,cx-26,147,52,13,WHITE);g.drawImage(signShort,cx-26,146)}
+  }else{rect(g,cx-27,133,54,15,K);rect(g,cx-26,134,52,13,WHITE);g.drawImage(signShort,cx-26,133)}
 }
 function street(g,W,H){
   const y0=GROUND,mid=Math.round(W/2);
@@ -318,17 +328,17 @@ function trafficLight(g,x){rect(g,x,120,2,68,'#59616b');rect(g,x-24,121,25,2,'#5
 const emblem=$('#emblem');let placed='';
 function placeCrest(W,H){
   const key=innerWidth+'x'+innerHeight;if(key===placed)return;placed=key;
-  const k=Math.max(innerWidth/W,innerHeight/H),ox=(innerWidth-W*k)/2,oy=(innerHeight-H*k)/2,{w,h,y}=CREST_BOX,x=(Math.round(W/2)-w/2+.5)|0,top=y+GROUND-188;
-  Object.assign(emblem.style,{left:ox+(x+2)*k+'px',top:oy+(top+2)*k+'px',width:(w-4)*k+'px',height:(h-4)*k+'px'});
+  const k=Math.max(innerWidth/W,innerHeight/H),ox=(innerWidth-W*k)/2,oy=(innerHeight-H*k)/2,{w,h,y}=CREST_BOX,top=y+GROUND-188,iw=w-7,ih=h-6;
+  Object.assign(emblem.style,{left:ox+(Math.round(W/2)-iw/2)*k+'px',top:oy+(top+3)*k+'px',width:iw*k+'px',height:ih*k+'px'});
 }
 function scene(t){
-  const H=240,W=Math.max(110,Math.round(H*innerWidth/innerHeight)),cx=Math.round(W/2);
+  const H=288,W=Math.max(110,Math.round(H*innerWidth/innerHeight)),cx=Math.round(W/2);
   if(bg.width!==W||bg.height!==H){bg.width=W;bg.height=H}
   const g=bgx;
-  rect(g,0,0,W,H,'#69b6ef');rect(g,0,60,W,60,'#93cdf3');rect(g,0,120,W,60,'#bfe2f6');
+  rect(g,0,0,W,H,'#69b6ef');rect(g,0,100,W,80,'#93cdf3');rect(g,0,180,W,H-180,'#bfe2f6');
   for(let i=0;i<5;i++)cloud(g,((i*83+t/900)%(W+60))-40,12+(i*31)%58);
   g.save();g.translate(0,GROUND-188);
-  school(g,cx);frontWall(g,W,cx);
+  mountain(g,W);school(g,cx);frontWall(g,W,cx);
   if(W>300){streetTree(g,cx-170,158);streetTree(g,cx+170,158);trafficLight(g,cx+150)}
   g.restore();street(g,W,H);placeCrest(W,H);
   walkers.forEach((w,i)=>{const x=(((w.p*W+t*w.v/250)%(W+20))+W+20)%(W+20)-16;sprite(g,x|0,GROUND-6+(i%3)*4,HEROES[w.h],(t/240|0)%2)});
