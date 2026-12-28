@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>四維學程探險隊</title>
+<meta name="claude:search" content="像素風的高中學程探索小遊戲。玩家選一位嚮導角色，在校園地圖走訪六間學程教室玩小挑戰、收集徽章，最後產生一張興趣探險卡。">
 <style>
 :root{--ink:#1f2547;--cream:#fff6df;--gold:#ffc83d;--blue:#3f7de0;--green:#2fae83;--red:#e8604c}
 *{box-sizing:border-box;margin:0;padding:0}
@@ -47,7 +48,7 @@ ul{padding-left:20px}
 .msg{min-height:26px;text-align:center}
 .cells{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
 .cell{aspect-ratio:1;border:3px solid var(--ink);background:#fff;display:flex;align-items:center;justify-content:center;font-size:24px}
-#card{width:100%;height:auto;border:4px solid var(--ink)}
+#cardimg{width:100%;height:auto;border:4px solid var(--ink)}
 </style>
 </head>
 <body>
@@ -316,11 +317,12 @@ const GAMES={
 function result(){
   const list=PROGRAMS.filter(p=>state.done[p.id]).sort((a,b)=>state.done[b.id]-state.done[a.id]);
   const top=list.filter(p=>state.done[p.id]===state.done[list[0].id]);
-  show(`<canvas id="card" width="540" height="720" aria-label="我的探險卡：最有興趣的是${top.map(p=>p.name).join('、')}"></canvas>
+  show(`<img id="cardimg" alt="我的探險卡：最有興趣的是${top.map(p=>p.name).join('、')}">
+  <p class="small">手機長按圖片、電腦按右鍵，可儲存探險卡。</p>
   <p class="small">這是興趣探索，不是性向測驗。想更了解學程，歡迎到四維高中參觀詢問。</p>
   <button class="primary" id="save">儲存探險卡</button>
   <div class="row"><button id="back">繼續探險</button><button id="again">重新開始</button></div>`);
-  const c=$('#card'),g=c.getContext('2d');g.imageSmoothingEnabled=false;
+  const c=Object.assign(document.createElement('canvas'),{width:540,height:720}),g=c.getContext('2d');g.imageSmoothingEnabled=false;
   rect(g,0,0,540,720,'#1f2547');rect(g,16,16,508,688,'#fff6df');rect(g,16,16,508,110,top[0].color);
   const text=(t,y,size,color)=>{g.fillStyle=color||'#1f2547';g.textAlign='center';g.font=`bold ${size}px "Noto Sans TC",sans-serif`;g.fillText(t,270,y,470)};
   text('花蓮四維高中',60,24,'#fff');text('學程探險卡',105,40,'#fff');
@@ -331,13 +333,19 @@ function result(){
   text(top.length>2?`${top.length} 個學程都很有興趣`:top.map(p=>p.name).join('・'),495,42,'#c2412d');
   text(`收集徽章 ${list.length} / 6`,560,24);
   PROGRAMS.forEach((p,i)=>{const x=57+i*74;rect(g,x,585,56,56,'#1f2547');rect(g,x+5,590,46,46,state.done[p.id]?p.color:'#d8d2c0');g.fillStyle='#1f2547';g.font='bold 14px sans-serif';g.textAlign='center';g.fillText(p.name,x+28,665,72)});
-  $('#save').onclick=()=>{const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='四維學程探險卡.png';a.click()};
+  $('#cardimg').src=c.toDataURL('image/png');
+  if(window.claude)$('#save').remove();else $('#save').onclick=()=>{const a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='四維學程探險卡.png';a.click()};
   $('#back').onclick=close;
   $('#again').onclick=()=>{state.done={};state.x=96;state.y=226;refresh();title()};
 }
 $('#finish').onclick=result;
 
-refresh();title();tick();
+function start(saved){
+  if(saved&&saved.done){state.hero=saved.hero;state.done=saved.done;refresh()}else{refresh();title()}
+  tick();
+}
+window.claude?.hot?.snapshot(()=>({hero:state.hero,done:state.done}));
+window.claude?.hot?.ready?window.claude.hot.ready(start):start(window.claude?.hot?.data??{});
 </script>
 </body>
 </html>
