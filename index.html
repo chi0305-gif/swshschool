@@ -189,6 +189,42 @@ const state={hero:0,done:{},view:'title'};
 
 /* ───── 像素繪圖 ───── */
 const rect=(g,x,y,w,h,c)=>{g.fillStyle=c;g.fillRect(x|0,y|0,w,h)};
+/* 側身走路：面向前進方向、兩腳前後跨步、手臂擺動、身體起伏。(x,y) 是腳底中心 */
+function walker(g,x,y,h,step,dir,blink){
+  const k='#1f2547',skin='#ffd5b0',pant='#3b4468';
+  g.save();g.translate(x,y);if(dir<0)g.scale(-1,1);
+  const R=(a,b,w,d,c)=>rect(g,a,b,w,d,c),box=(a,b,w,d,c)=>{R(a,b,w,d,k);R(a+1,b+1,w-2,d-2,c)};
+  R(-6,-1,13,2,'rgba(60,30,40,.25)');R(-4,-2,9,4,'rgba(60,30,40,.18)');
+  const swing=[0,4,0,-4][step],bob=step%2?0:-1;
+  /* 遠側的手和腳先畫 */
+  /* 大腿、小腿分兩段往前後斜出，鞋尖朝前 */
+  const leg=(sw,lift,c)=>{const half=Math.round(sw/2);box(-2+half,-9,5,5,c);R(-1+half,-5,3,1,c);box(-2+sw,-5-lift,4,4,c);R(-1+half,-5,3,1,c);R(-2+sw,-2-lift,6,2,k);R(-1+sw,-2-lift,4,1,'#8a5a44')};
+  R(-1-swing,-13+bob,3,5,k);R(-swing,-8+bob,2,1,skin);
+  leg(-swing,step===2?2:0,'#2a3050');leg(swing,step===0?2:0,'#56628f');
+  g.translate(0,bob-2);
+  box(-7,-12,5,7,h.shirt);                       /* 書包 */
+  box(-4,-13,9,8,'#fff');R(3,-12,1,5,h.shirt);R(-3,-12,1,6,k);
+  box(-1+swing,-11,4,6,h.shirt);R(swing,-6,2,2,skin);  /* 近側手臂 */
+  /* 頭：臉朝前進方向 */
+  R(-5,-25,11,1,k);R(-6,-24,13,11,k);R(-4,-13,9,1,k);R(7,-18,1,3,k);
+  R(-5,-23,11,9,skin);R(-4,-14,9,1,skin);R(6,-17,1,2,skin);
+  R(-5,-24,11,4,h.hair);R(-5,-20,4,6,h.hair);
+  if(h.style==='bob'){R(-6,-20,4,8,h.hair);R(-6,-12,4,1,k);R(3,-20,3,2,h.hair)}
+  if(h.style==='crew'){R(3,-20,3,1,h.hair)}
+  if(h.style==='curly'){[[-6,-25],[-3,-26],[0,-25],[3,-26],[5,-23],[-7,-22],[-7,-18]].forEach(p=>R(p[0],p[1],3,3,h.hair))}
+  R(-2,-18,2,2,'#eeb08c');
+  if(blink){R(1,-17,2,1,k);R(4,-17,1,1,k)}else{R(1,-18,1,3,k);R(4,-18,1,3,k)}
+  R(2,-15,1,1,'#eb8163');R(3,-14,2,1,'#b5504a');
+  if(h.glasses){R(0,-19,3,1,k);R(3,-19,3,1,k);R(0,-15,3,1,k);R(-3,-18,3,1,k)}
+  if(h.pin)R(0,-23,3,2,'#ff8fc0');
+  g.restore();
+}
+/* 頭上的對話泡泡：愛心、音符、書本 */
+function emote(g,x,y,n){
+  rect(g,x-7,y-12,15,11,'#1f2547');rect(g,x-6,y-11,13,9,'#fffdf5');rect(g,x-1,y-1,3,2,'#1f2547');rect(g,x,y-2,1,2,'#fffdf5');
+  const art=[['.#.#.','#####','#####','.###.','..#..'],['..###','..#..','..#..','###..','###..'],['##.##','#.#.#','#.#.#','#.#.#','##.##']][n];
+  art.forEach((r,j)=>[...r].forEach((c,i)=>{if(c==='#')rect(g,x-2+i,y-9+j,1,1,['#e8485a','#2f6fd0','#2f8f4e'][n])}));
+}
 function sprite(g,x,y,h,frame){
   const k='#1f2547',skin='#ffd5b0',R=(a,b,w,d,c)=>rect(g,x+a,y+b,w,d,c);
   R(3,0,10,1,k);R(2,1,12,9,k);R(3,1,10,4,h.hair);R(3,4,10,6,skin);
@@ -343,11 +379,15 @@ function scene(t){
   mountain(g,W);school(g,cx);frontWall(g,W,cx);
   if(W>300){streetTree(g,cx-170,158);streetTree(g,cx+170,158);trafficLight(g,cx+150)}
   g.restore();street(g,W,H);placeCrest(W,H);
-  walkers.forEach((w,i)=>{const x=(((w.p*W+t*w.v/250)%(W+20))+W+20)%(W+20)-16;sprite(g,x|0,GROUND-17+(i%3)*4,HEROES[w.h],(t/240|0)%2)});
+  walkers.map((w,i)=>({w,i,y:GROUND+5+(i%3)*5})).sort((a,b)=>a.y-b.y).forEach(({w,i,y})=>{
+    const x=Math.round((((w.p*(W+28)+t*w.v*3/1000)%(W+28))+W+28)%(W+28)-14),step=(Math.floor(t/170)+i)%4,dir=w.v>0?1:-1;
+    walker(g,x,y,HEROES[w.h],step,dir,(t/100+i*13|0)%37<2);
+    const beat=(Math.floor(t/1000)+i*5)%17;if(beat<3)emote(g,x+1,y-29,(i+Math.floor(t/17000))%3);
+  });
 }
 const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
 if(still){scene(0);addEventListener('resize',()=>scene(0))}
-else{let last=0;(function loop(t){if(t-last>90){last=t;scene(t)}requestAnimationFrame(loop)})(100)}
+else{let last=0;(function loop(t){if(t-last>60){last=t;scene(t)}requestAnimationFrame(loop)})(100)}
 
 /* ───── 音效 ───── */
 let audio,mute=false;
